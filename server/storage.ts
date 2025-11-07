@@ -1,37 +1,80 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { 
+  type SerialMapping,
+  type InsertSerialMapping,
+  type ApiCache,
+  type InsertApiCache,
+} from "@shared/schema";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  // Serial mapping operations
+  getSerialMapping(serialNumber: string): Promise<SerialMapping | undefined>;
+  createSerialMapping(mapping: InsertSerialMapping): Promise<SerialMapping>;
+  createSerialMappingsBulk(mappings: InsertSerialMapping[]): Promise<void>;
+  
+  // API cache operations
+  getCachedProduct(sku: string): Promise<ApiCache | undefined>;
+  setCachedProduct(cache: InsertApiCache): Promise<ApiCache>;
+  clearExpiredCache(): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
-  private users: Map<string, User>;
+  private serialMappings: Map<string, SerialMapping>;
+  private apiCache: Map<string, ApiCache>;
 
   constructor() {
-    this.users = new Map();
+    this.serialMappings = new Map();
+    this.apiCache = new Map();
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getSerialMapping(serialNumber: string): Promise<SerialMapping | undefined> {
+    return this.serialMappings.get(serialNumber);
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async createSerialMapping(mapping: InsertSerialMapping): Promise<SerialMapping> {
+    const serialMapping: SerialMapping = {
+      ...mapping,
+      createdAt: new Date(),
+    };
+    this.serialMappings.set(mapping.serialNumber, serialMapping);
+    return serialMapping;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async createSerialMappingsBulk(mappings: InsertSerialMapping[]): Promise<void> {
+    for (const mapping of mappings) {
+      await this.createSerialMapping(mapping);
+    }
+  }
+
+  async getCachedProduct(sku: string): Promise<ApiCache | undefined> {
+    const cached = this.apiCache.get(sku);
+    if (!cached) return undefined;
+    
+    // Check if expired
+    if (new Date() > cached.expiresAt) {
+      this.apiCache.delete(sku);
+      return undefined;
+    }
+    
+    return cached;
+  }
+
+  async setCachedProduct(cache: InsertApiCache): Promise<ApiCache> {
+    const apiCache: ApiCache = {
+      ...cache,
+      cachedAt: new Date(),
+    };
+    this.apiCache.set(cache.sku, apiCache);
+    return apiCache;
+  }
+
+  async clearExpiredCache(): Promise<void> {
+    const now = new Date();
+    const entries = Array.from(this.apiCache.entries());
+    for (const [sku, cache] of entries) {
+      if (now > cache.expiresAt) {
+        this.apiCache.delete(sku);
+      }
+    }
   }
 }
 

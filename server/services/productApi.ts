@@ -1,0 +1,166 @@
+import { storage } from "../storage";
+
+// Product data structure matching frontend expectations
+export interface ProductData {
+  id: string;
+  name: string;
+  sku: string;
+  brand: string;
+  price?: string;
+  images: string[];
+  description: string;
+  specifications: Array<{ label: string; value: string }>;
+  features: string[];
+  guides: Array<{ name: string; type: string; size: string }>;
+  specSheets: Array<{ name: string; type: string; size: string }>;
+}
+
+// Cache TTL in milliseconds (24 hours)
+const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Fetch product details from external API by SKU
+ * In production, this would call the actual external API
+ * For now, using mock data that matches the frontend structure
+ */
+async function fetchProductFromExternalApi(sku: string, brand: string): Promise<ProductData | null> {
+  // TODO: Replace with actual external API call
+  // Example: const response = await fetch(`${process.env.EXTERNAL_API_URL}/products/${sku}`);
+  
+  // Mock product data for demonstration
+  const mockProducts: Record<string, Partial<ProductData>> = {
+    'SH40-44-CH-CR': {
+      name: 'Misca 6mm Frameless Shower Door',
+      price: '$1,249.99',
+      images: [
+        'https://res.cloudinary.com/american-bath-group/image/upload/v1758641502/abg-graphics/original-images/produits-neptune/images/doors/misca/deco/Misca-door-1pc-ch-cr-astley-sh4834-deco.jpg',
+        'https://res.cloudinary.com/american-bath-group/image/upload/v1761828581/abg-graphics/original-images/produits-neptune/images/doors/misca/crop/sh40-44/neptune-220538-misca-6mm-sh40-44-ch-cr-crop.jpg',
+        'https://res.cloudinary.com/american-bath-group/image/upload/v1761828604/abg-graphics/original-images/produits-neptune/images/doors/misca/zoom/neptune-misca-header-zoom-ch-cl.jpg'
+      ],
+      description: 'The Misca frameless shower door combines elegant design with superior functionality. Featuring 6mm tempered glass and chrome finish, this door brings a modern, luxurious touch to any bathroom.',
+      specifications: [
+        { label: 'Door Width', value: '40-44 inches' },
+        { label: 'Glass Thickness', value: '6mm tempered' },
+        { label: 'Finish', value: 'Chrome' },
+        { label: 'Glass Type', value: 'Clear' },
+        { label: 'Installation Type', value: 'Frameless' },
+        { label: 'Door Style', value: 'Pivot' },
+        { label: 'Water Protection', value: 'Yes' },
+        { label: 'Height', value: '72 inches' }
+      ],
+      guides: [
+        { name: 'Installation Manual', type: 'PDF', size: '2.8 MB' },
+        { name: 'Measurement Guide', type: 'PDF', size: '1.5 MB' },
+        { name: 'Care & Maintenance', type: 'PDF', size: '900 KB' }
+      ],
+      specSheets: [
+        { name: 'Technical Specifications', type: 'PDF', size: '1.1 MB' },
+        { name: 'Warranty Information', type: 'PDF', size: '650 KB' }
+      ],
+      features: [
+        '6mm Tempered Safety Glass',
+        'Frameless Design',
+        'Chrome Finish Hardware',
+        'Reversible Installation',
+        'Easy Clean Glass Coating',
+        'Limited Lifetime Warranty'
+      ]
+    },
+    'SC-4K-2024': {
+      name: 'Smart Home Security Camera 4K',
+      price: '$199.99',
+      images: [
+        'https://images.unsplash.com/photo-1558002038-1055907df827?w=800&q=80',
+        'https://images.unsplash.com/photo-1557324232-b8917d3c3dcb?w=800&q=80'
+      ],
+      description: '4K Ultra HD security camera with night vision, two-way audio, and smart motion detection. Keep your home safe with crystal-clear video quality.',
+      specifications: [
+        { label: 'Dimensions', value: '3.5 × 3.5 × 4.2 inches' },
+        { label: 'Weight', value: '12 oz (340g)' },
+        { label: 'Video Resolution', value: '4K (3840 × 2160)' },
+        { label: 'Field of View', value: '130° diagonal' },
+        { label: 'Night Vision Range', value: 'Up to 30 feet' },
+        { label: 'Connectivity', value: 'Wi-Fi 6 (802.11ax)' },
+        { label: 'Storage', value: 'MicroSD up to 256GB' },
+        { label: 'Power', value: 'Wired or Battery' }
+      ],
+      guides: [
+        { name: 'Installation Guide', type: 'PDF', size: '3.2 MB' },
+        { name: 'Mobile App Setup', type: 'PDF', size: '2.1 MB' },
+        { name: 'Network Configuration', type: 'PDF', size: '1.5 MB' }
+      ],
+      specSheets: [
+        { name: 'Technical Specifications', type: 'PDF', size: '1.1 MB' },
+        { name: 'Privacy & Security', type: 'PDF', size: '950 KB' }
+      ],
+      features: [
+        'Person Detection',
+        'Package Detection',
+        'Two-Way Audio',
+        'HDR Video',
+        'Weather Resistant (IP65)',
+        'Cloud & Local Storage'
+      ]
+    }
+  };
+
+  const productData = mockProducts[sku];
+  if (!productData) return null;
+
+  return {
+    id: '', // Will be set from serial number
+    sku,
+    brand,
+    ...productData,
+  } as ProductData;
+}
+
+/**
+ * Get product details with caching
+ */
+export async function getProductDetails(sku: string, brand: string): Promise<ProductData | null> {
+  // Check cache first
+  const cached = await storage.getCachedProduct(sku);
+  if (cached) {
+    console.log(`Cache hit for SKU: ${sku}`);
+    return cached.productData as ProductData;
+  }
+
+  console.log(`Cache miss for SKU: ${sku}, fetching from external API`);
+  
+  // Fetch from external API
+  const productData = await fetchProductFromExternalApi(sku, brand);
+  if (!productData) return null;
+
+  // Cache the result
+  const expiresAt = new Date(Date.now() + CACHE_TTL_MS);
+  await storage.setCachedProduct({
+    sku,
+    productData: productData as any,
+    expiresAt,
+  });
+
+  return productData;
+}
+
+/**
+ * Look up product by serial number
+ */
+export async function lookupProductBySerial(serialNumber: string): Promise<ProductData | null> {
+  // Get serial mapping from database
+  const mapping = await storage.getSerialMapping(serialNumber);
+  if (!mapping) {
+    return null;
+  }
+
+  // Get product details (with caching)
+  const productData = await getProductDetails(mapping.sku, mapping.brand);
+  if (!productData) {
+    return null;
+  }
+
+  // Set the serial number as the product ID
+  productData.id = serialNumber;
+
+  return productData;
+}
