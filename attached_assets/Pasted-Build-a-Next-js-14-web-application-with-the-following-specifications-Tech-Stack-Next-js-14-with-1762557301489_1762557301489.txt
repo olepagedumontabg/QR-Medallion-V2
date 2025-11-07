@@ -1,0 +1,65 @@
+Build a Next.js 14+ web application with the following specifications:
+Tech Stack:
+
+Next.js 14+ with App Router
+TypeScript
+Tailwind CSS for styling
+PostgreSQL database for storing serial number and SKU data
+Node.js 'basic-ftp' package for FTP file reading
+Axios or native fetch for external API calls
+
+Core Functionality:
+
+Dynamic Serial Lookup Pages:
+
+Create dynamic route /[serial] that accepts serial numbers in the URL (e.g., /S00000000001)
+Display comprehensive product information including: brand, SKU, product name, images, dimensions, installation guides, spec sheets, and other product details
+
+
+FTP Data Import:
+
+API endpoint that connects to an FTP server
+Reads CSV/text files containing serial number to SKU mappings
+Parses file and stores data in PostgreSQL database
+File format: serial number, SKU, brand name, and other product metadata
+
+
+External API Integration:
+
+API service layer that makes calls to external endpoint to retrieve SKU information
+Fetch product details: product name, images, dimensions, installation guides, spec sheets, etc.
+Implement caching strategy to reduce repeated API calls for same SKU
+Error handling for API failures with fallback messaging
+
+
+Database Schema:
+
+Table for storing: serial_number (unique), sku, brand, timestamp
+Optional: cache table for storing API responses with TTL (time-to-live) to improve performance
+
+
+User Interface:
+
+Clean, modern, mobile-responsive design
+Serial lookup page displaying all product information in organized sections
+Image gallery for product photos
+Downloadable links for installation guides and spec sheets
+Simple admin page for triggering FTP sync
+
+
+
+Project Structure:
+
+Use App Router architecture
+Separate API routes for FTP operations and external API calls
+Service layer for API integration with proper error handling
+Environment variables for FTP credentials, database connection, and external API endpoint/keys
+Include basic error handling for invalid serial numbers and API failures
+
+Performance Considerations:
+
+Implement API response caching to minimize external calls
+Optimize images with Next.js Image component
+Add loading states for async operations
+
+Please set up the initial project structure with placeholder components, API service layer, and database schema ready for implementation.
