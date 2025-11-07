@@ -36,8 +36,11 @@ export default function ProductDetail({ product }: ProductDetailProps) {
         {/* Header */}
         <div className="bg-black text-white py-4 px-6 flex items-center justify-center">
           <div className="h-8 flex items-center" data-testid="header-logo">
-            {/* SVG logo placeholder - replace with actual logo */}
-            <span className="text-lg font-semibold">{product.brand}</span>
+            <img 
+              src="https://assets-us-01.kc-usercontent.com:443/931a268f-1a39-00d6-4333-52fed69876ac/2a7c5340-65a0-4582-9739-6849fffb8fef/produits-neptune-white.svg"
+              alt={product.brand}
+              className="h-6"
+            />
           </div>
         </div>
 
