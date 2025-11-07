@@ -32,12 +32,13 @@ export default function ProductDetail({ product }: ProductDetailProps) {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-md mx-auto bg-card rounded-t-3xl shadow-lg min-h-screen">
+      <div className="max-w-md mx-auto bg-card shadow-lg min-h-screen">
         {/* Header */}
-        <div className="bg-foreground text-background py-4 px-6 text-center rounded-t-3xl">
-          <h2 className="text-lg font-semibold" data-testid="text-brand">
-            {product.brand}
-          </h2>
+        <div className="bg-black text-white py-4 px-6 flex items-center justify-center">
+          <div className="h-8 flex items-center" data-testid="header-logo">
+            {/* SVG logo placeholder - replace with actual logo */}
+            <span className="text-lg font-semibold">{product.brand}</span>
+          </div>
         </div>
 
         {/* Image Gallery */}
