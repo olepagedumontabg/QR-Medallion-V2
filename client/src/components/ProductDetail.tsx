@@ -75,18 +75,26 @@ export default function ProductDetail({ product }: ProductDetailProps) {
         {/* Image Gallery */}
         <div className="p-4">
           <div 
-            className="bg-background rounded-lg overflow-hidden touch-pan-y"
+            className="bg-background rounded-lg overflow-hidden touch-pan-y relative"
             onTouchStart={onTouchStart}
             onTouchMove={onTouchMove}
             onTouchEnd={onTouchEnd}
           >
-            <img
-              src={product.images[currentImageIndex]}
-              alt={product.name}
-              className="w-full aspect-square object-cover select-none"
-              data-testid="img-product"
-              draggable="false"
-            />
+            <div 
+              className="flex transition-transform duration-300 ease-out"
+              style={{ transform: `translateX(-${currentImageIndex * 100}%)` }}
+            >
+              {product.images.map((image, index) => (
+                <img
+                  key={index}
+                  src={image}
+                  alt={`${product.name} - View ${index + 1}`}
+                  className="w-full aspect-square object-cover select-none flex-shrink-0"
+                  data-testid={index === currentImageIndex ? "img-product" : `img-product-${index}`}
+                  draggable="false"
+                />
+              ))}
+            </div>
           </div>
 
           {/* Image Navigation Dots */}
