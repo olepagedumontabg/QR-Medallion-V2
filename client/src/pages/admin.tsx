@@ -1,0 +1,324 @@
+import { useState } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { useToast } from '@/hooks/use-toast';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Download, Upload, Database, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
+import { apiRequest } from '@/lib/queryClient';
+
+interface ImportResult {
+  success: boolean;
+  recordsProcessed: number;
+  recordsImported: number;
+  errors: string[];
+  timestamp: string;
+}
+
+export default function AdminPage() {
+  const { toast } = useToast();
+  const [ftpLoading, setFtpLoading] = useState(false);
+  const [csvLoading, setCsvLoading] = useState(false);
+  const [lastResult, setLastResult] = useState<ImportResult | null>(null);
+
+  const [ftpConfig, setFtpConfig] = useState({
+    host: '',
+    port: 21,
+    user: '',
+    password: '',
+    secure: false,
+    remotePath: '/serial_mappings.csv'
+  });
+
+  const [csvContent, setCsvContent] = useState('');
+
+  const handleFtpImport = async () => {
+    if (!ftpConfig.host || !ftpConfig.user || !ftpConfig.password) {
+      toast({
+        title: 'Missing Configuration',
+        description: 'Please fill in all FTP connection details',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setFtpLoading(true);
+    try {
+      const result = await apiRequest<ImportResult>('/api/ftp/import', {
+        method: 'POST',
+        body: JSON.stringify(ftpConfig),
+      });
+
+      setLastResult(result);
+
+      if (result.success) {
+        toast({
+          title: 'Import Successful',
+          description: `Imported ${result.recordsImported} serial numbers`,
+        });
+      } else {
+        toast({
+          title: 'Import Failed',
+          description: result.errors.join(', '),
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
+      toast({
+        title: 'Import Error',
+        description: error instanceof Error ? error.message : 'Unknown error occurred',
+        variant: 'destructive',
+      });
+    } finally {
+      setFtpLoading(false);
+    }
+  };
+
+  const handleCsvImport = async () => {
+    if (!csvContent.trim()) {
+      toast({
+        title: 'No CSV Content',
+        description: 'Please paste CSV content to import',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setCsvLoading(true);
+    try {
+      const result = await apiRequest<ImportResult>('/api/import/csv', {
+        method: 'POST',
+        body: JSON.stringify({ csvContent }),
+      });
+
+      setLastResult(result);
+
+      if (result.success) {
+        toast({
+          title: 'Import Successful',
+          description: `Imported ${result.recordsImported} serial numbers`,
+        });
+        setCsvContent('');
+      } else {
+        toast({
+          title: 'Import Failed',
+          description: result.errors.join(', '),
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
+      toast({
+        title: 'Import Error',
+        description: error instanceof Error ? error.message : 'Unknown error occurred',
+        variant: 'destructive',
+      });
+    } finally {
+      setCsvLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="bg-black text-white h-16 flex items-center px-4">
+        <div className="flex items-center gap-3">
+          <Database className="h-6 w-6" />
+          <h1 className="text-xl font-semibold">Admin Panel</h1>
+        </div>
+      </header>
+
+      <div className="container mx-auto p-4 max-w-4xl">
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle>Serial Number Import</CardTitle>
+            <CardDescription>
+              Import serial number to SKU mappings from FTP or CSV
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Tabs defaultValue="ftp" className="w-full">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="ftp" data-testid="tab-ftp">
+                  <Download className="w-4 h-4 mr-2" />
+                  FTP Import
+                </TabsTrigger>
+                <TabsTrigger value="csv" data-testid="tab-csv">
+                  <Upload className="w-4 h-4 mr-2" />
+                  CSV Upload
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="ftp" className="space-y-4">
+                <div className="grid gap-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="ftp-host">FTP Host</Label>
+                    <Input
+                      id="ftp-host"
+                      data-testid="input-ftp-host"
+                      placeholder="ftp.example.com"
+                      value={ftpConfig.host}
+                      onChange={(e) => setFtpConfig({ ...ftpConfig, host: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="grid gap-2">
+                      <Label htmlFor="ftp-port">Port</Label>
+                      <Input
+                        id="ftp-port"
+                        data-testid="input-ftp-port"
+                        type="number"
+                        value={ftpConfig.port}
+                        onChange={(e) => setFtpConfig({ ...ftpConfig, port: parseInt(e.target.value) || 21 })}
+                      />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="ftp-secure">Secure (FTPS)</Label>
+                      <select
+                        id="ftp-secure"
+                        data-testid="select-ftp-secure"
+                        className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
+                        value={ftpConfig.secure ? 'true' : 'false'}
+                        onChange={(e) => setFtpConfig({ ...ftpConfig, secure: e.target.value === 'true' })}
+                      >
+                        <option value="false">No</option>
+                        <option value="true">Yes</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-2">
+                    <Label htmlFor="ftp-user">Username</Label>
+                    <Input
+                      id="ftp-user"
+                      data-testid="input-ftp-user"
+                      placeholder="username"
+                      value={ftpConfig.user}
+                      onChange={(e) => setFtpConfig({ ...ftpConfig, user: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="grid gap-2">
+                    <Label htmlFor="ftp-password">Password</Label>
+                    <Input
+                      id="ftp-password"
+                      data-testid="input-ftp-password"
+                      type="password"
+                      placeholder="••••••••"
+                      value={ftpConfig.password}
+                      onChange={(e) => setFtpConfig({ ...ftpConfig, password: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="grid gap-2">
+                    <Label htmlFor="ftp-path">Remote File Path</Label>
+                    <Input
+                      id="ftp-path"
+                      data-testid="input-ftp-path"
+                      placeholder="/path/to/serial_mappings.csv"
+                      value={ftpConfig.remotePath}
+                      onChange={(e) => setFtpConfig({ ...ftpConfig, remotePath: e.target.value })}
+                    />
+                  </div>
+
+                  <Button
+                    data-testid="button-ftp-import"
+                    onClick={handleFtpImport}
+                    disabled={ftpLoading}
+                    className="w-full"
+                  >
+                    {ftpLoading ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Importing...
+                      </>
+                    ) : (
+                      <>
+                        <Download className="mr-2 h-4 w-4" />
+                        Import from FTP
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="csv" className="space-y-4">
+                <div className="grid gap-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="csv-content">CSV Content</Label>
+                    <Textarea
+                      id="csv-content"
+                      data-testid="textarea-csv-content"
+                      placeholder="serial_number,sku,brand&#10;SN-2024-001,SH40-44-CH-CR,Neptune&#10;SN-2024-002,SC-4K-2024,SecureVision"
+                      value={csvContent}
+                      onChange={(e) => setCsvContent(e.target.value)}
+                      rows={10}
+                      className="font-mono text-sm"
+                    />
+                    <p className="text-sm text-muted-foreground">
+                      Format: serial_number,sku,brand (one per line)
+                    </p>
+                  </div>
+
+                  <Button
+                    data-testid="button-csv-import"
+                    onClick={handleCsvImport}
+                    disabled={csvLoading}
+                    className="w-full"
+                  >
+                    {csvLoading ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Importing...
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="mr-2 h-4 w-4" />
+                        Import CSV
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </TabsContent>
+            </Tabs>
+
+            {lastResult && (
+              <Alert className={`mt-6 ${lastResult.success ? 'border-green-500' : 'border-destructive'}`}>
+                {lastResult.success ? (
+                  <CheckCircle2 className="h-4 w-4 text-green-500" />
+                ) : (
+                  <AlertCircle className="h-4 w-4 text-destructive" />
+                )}
+                <AlertDescription>
+                  <div className="space-y-1">
+                    <p className="font-medium">
+                      {lastResult.success ? 'Import Successful' : 'Import Failed'}
+                    </p>
+                    <p className="text-sm">
+                      Records processed: {lastResult.recordsProcessed}
+                    </p>
+                    <p className="text-sm">
+                      Records imported: {lastResult.recordsImported}
+                    </p>
+                    {lastResult.errors.length > 0 && (
+                      <div className="mt-2">
+                        <p className="text-sm font-medium">Errors:</p>
+                        <ul className="text-sm list-disc list-inside">
+                          {lastResult.errors.map((error, i) => (
+                            <li key={i}>{error}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                </AlertDescription>
+              </Alert>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
