@@ -1,10 +1,12 @@
-import { ArrowLeft } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import ImageGallery from './ImageGallery';
-import SpecificationsTable from './SpecificationsTable';
-import FeaturesList from './FeaturesList';
-import DownloadSection from './DownloadSection';
+import { Phone, Mail, Tag, Shield, FileText, Wrench, Info, ChevronDown } from 'lucide-react';
+import { useState } from 'react';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import { cn } from '@/lib/utils';
 
 interface ProductData {
   id: string;
@@ -25,70 +27,238 @@ interface ProductDetailProps {
   onNewSearch: () => void;
 }
 
-export default function ProductDetail({ product, onNewSearch }: ProductDetailProps) {
+export default function ProductDetail({ product }: ProductDetailProps) {
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
-        <Button
-          variant="ghost"
-          onClick={onNewSearch}
-          data-testid="button-back"
-        >
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          New Search
-        </Button>
-
-        <div className="grid lg:grid-cols-2 gap-8">
-          <ImageGallery images={product.images} alt={product.name} />
-
-          <div className="space-y-6">
-            <div className="space-y-3">
-              <Badge variant="secondary" data-testid="badge-brand">
-                {product.brand}
-              </Badge>
-              <h1 className="text-3xl font-bold tracking-tight" data-testid="text-product-name">
-                {product.name}
-              </h1>
-              <p className="text-sm text-muted-foreground" data-testid="text-sku">
-                SKU: {product.sku}
-              </p>
-              {product.price && (
-                <p className="text-2xl font-bold text-primary" data-testid="text-price">
-                  {product.price}
-                </p>
-              )}
-            </div>
-
-            <p className="text-base leading-relaxed text-muted-foreground" data-testid="text-description">
-              {product.description}
-            </p>
-
-            <div className="space-y-4">
-              <h2 className="text-xl font-semibold" data-testid="text-specs-title">
-                Specifications
-              </h2>
-              <SpecificationsTable specifications={product.specifications} />
-            </div>
-
-            {product.features && product.features.length > 0 && (
-              <div className="space-y-4">
-                <h2 className="text-xl font-semibold" data-testid="text-features-title">
-                  Features
-                </h2>
-                <FeaturesList features={product.features} />
-              </div>
-            )}
-          </div>
+      <div className="max-w-md mx-auto bg-card rounded-t-3xl shadow-lg min-h-screen">
+        {/* Header */}
+        <div className="bg-foreground text-background py-4 px-6 text-center rounded-t-3xl">
+          <h2 className="text-lg font-semibold" data-testid="text-brand">
+            {product.brand}
+          </h2>
         </div>
 
-        <div className="grid lg:grid-cols-2 gap-8 pt-8 border-t">
-          {product.guides && product.guides.length > 0 && (
-            <DownloadSection title="Installation Guides" files={product.guides} />
-          )}
+        {/* Image Gallery */}
+        <div className="p-4">
+          <div className="bg-background rounded-lg overflow-hidden">
+            <img
+              src={product.images[currentImageIndex]}
+              alt={product.name}
+              className="w-full aspect-square object-cover"
+              data-testid="img-product"
+            />
+          </div>
 
-          {product.specSheets && product.specSheets.length > 0 && (
-            <DownloadSection title="Spec Sheets" files={product.specSheets} />
+          {/* Image Navigation Dots */}
+          {product.images.length > 1 && (
+            <div className="flex justify-center gap-2 mt-4">
+              {product.images.map((_, index) => (
+                <button
+                  key={index}
+                  onClick={() => setCurrentImageIndex(index)}
+                  className={cn(
+                    "h-2 rounded-full transition-all",
+                    currentImageIndex === index
+                      ? "w-8 bg-foreground"
+                      : "w-2 bg-muted-foreground/30"
+                  )}
+                  data-testid={`button-dot-${index}`}
+                  aria-label={`View image ${index + 1}`}
+                />
+              ))}
+            </div>
           )}
+        </div>
+
+        {/* Product Info */}
+        <div className="px-6 space-y-6">
+          <h1 className="text-xl font-semibold" data-testid="text-product-name">
+            {product.name}
+          </h1>
+
+          {/* Product Details Grid */}
+          <div className="grid grid-cols-2 gap-y-3 text-sm">
+            <div className="text-muted-foreground">Medallion:</div>
+            <div className="font-medium text-right" data-testid="text-sku">
+              {product.sku}
+            </div>
+            <div className="text-muted-foreground">Serial Number:</div>
+            <div className="font-medium text-right" data-testid="text-serial">
+              {product.id}
+            </div>
+          </div>
+
+          {/* Contact Information */}
+          <div className="space-y-3 pt-2">
+            <a
+              href="tel:1-866-731-8378"
+              className="flex items-center gap-2 text-sm text-foreground hover-elevate active-elevate-2 p-2 -m-2 rounded-md"
+              data-testid="link-phone"
+            >
+              <Phone className="h-4 w-4" />
+              <span className="underline">After-sale service: 1-866-731-8378</span>
+            </a>
+            <a
+              href="mailto:support@neptune.com"
+              className="flex items-center gap-2 text-sm text-foreground hover-elevate active-elevate-2 p-2 -m-2 rounded-md"
+              data-testid="link-email"
+            >
+              <Mail className="h-4 w-4" />
+              <span className="underline">support@neptune.com</span>
+            </a>
+          </div>
+
+          {/* Accordion Menu */}
+          <Accordion type="single" collapsible className="w-full pb-8">
+            <AccordionItem value="specifications" data-testid="accordion-specifications">
+              <AccordionTrigger className="hover:no-underline">
+                <div className="flex items-center gap-3">
+                  <Tag className="h-5 w-5" />
+                  <span>Product Specifications</span>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="space-y-3 pt-2">
+                  {product.specifications.map((spec, index) => (
+                    <div
+                      key={index}
+                      className="grid grid-cols-2 gap-4 text-sm"
+                      data-testid={`spec-row-${index}`}
+                    >
+                      <div className="text-muted-foreground">{spec.label}:</div>
+                      <div className="text-right">{spec.value}</div>
+                    </div>
+                  ))}
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
+            <AccordionItem value="warranty" data-testid="accordion-warranty">
+              <AccordionTrigger className="hover:no-underline">
+                <div className="flex items-center gap-3">
+                  <Shield className="h-5 w-5" />
+                  <span>Warranty Information</span>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="space-y-3 pt-2 text-sm">
+                  <p className="text-muted-foreground">
+                    This product comes with a limited lifetime warranty covering manufacturing defects.
+                  </p>
+                  {product.specSheets && product.specSheets.some(s => s.name.includes('Warranty')) && (
+                    <div className="space-y-2">
+                      {product.specSheets
+                        .filter(s => s.name.includes('Warranty'))
+                        .map((file, index) => (
+                          <div
+                            key={index}
+                            className="flex items-center justify-between p-3 bg-muted/50 rounded-md"
+                            data-testid={`warranty-file-${index}`}
+                          >
+                            <span className="text-sm">{file.name}</span>
+                            <span className="text-xs text-muted-foreground">{file.size}</span>
+                          </div>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
+            <AccordionItem value="technical" data-testid="accordion-technical">
+              <AccordionTrigger className="hover:no-underline">
+                <div className="flex items-center gap-3">
+                  <FileText className="h-5 w-5" />
+                  <span>Technical Information</span>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="space-y-3 pt-2">
+                  {product.features && product.features.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-sm font-medium">Key Features:</p>
+                      <ul className="space-y-2 text-sm text-muted-foreground">
+                        {product.features.map((feature, index) => (
+                          <li key={index} className="flex items-start gap-2">
+                            <span className="text-primary mt-0.5">•</span>
+                            <span>{feature}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {product.specSheets && product.specSheets.some(s => s.name.includes('Technical')) && (
+                    <div className="space-y-2 mt-4">
+                      {product.specSheets
+                        .filter(s => s.name.includes('Technical'))
+                        .map((file, index) => (
+                          <div
+                            key={index}
+                            className="flex items-center justify-between p-3 bg-muted/50 rounded-md"
+                            data-testid={`technical-file-${index}`}
+                          >
+                            <span className="text-sm">{file.name}</span>
+                            <span className="text-xs text-muted-foreground">{file.size}</span>
+                          </div>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
+            <AccordionItem value="installation" data-testid="accordion-installation">
+              <AccordionTrigger className="hover:no-underline">
+                <div className="flex items-center gap-3">
+                  <Wrench className="h-5 w-5" />
+                  <span>Installation & Care</span>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="space-y-3 pt-2">
+                  <p className="text-sm text-muted-foreground">
+                    Download installation guides and care instructions:
+                  </p>
+                  {product.guides && product.guides.length > 0 && (
+                    <div className="space-y-2">
+                      {product.guides.map((file, index) => (
+                        <div
+                          key={index}
+                          className="flex items-center justify-between p-3 bg-muted/50 rounded-md hover-elevate"
+                          data-testid={`guide-file-${index}`}
+                        >
+                          <span className="text-sm">{file.name}</span>
+                          <span className="text-xs text-muted-foreground">{file.size}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
+            <AccordionItem value="additional" data-testid="accordion-additional">
+              <AccordionTrigger className="hover:no-underline">
+                <div className="flex items-center gap-3">
+                  <Info className="h-5 w-5" />
+                  <span>Additional Information</span>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="space-y-3 pt-2 text-sm">
+                  <p className="text-muted-foreground">{product.description}</p>
+                  {product.price && (
+                    <div className="pt-2">
+                      <span className="text-muted-foreground">Price: </span>
+                      <span className="text-lg font-semibold text-primary">{product.price}</span>
+                    </div>
+                  )}
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
         </div>
       </div>
     </div>
