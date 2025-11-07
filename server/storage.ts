@@ -3,7 +3,11 @@ import {
   type InsertSerialMapping,
   type ApiCache,
   type InsertApiCache,
+  serialMappings,
+  apiCache,
 } from "@shared/schema";
+import { db } from "./db";
+import { eq, lt, sql } from "drizzle-orm";
 
 export interface IStorage {
   // Serial mapping operations
@@ -78,4 +82,82 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+class DbStorage implements IStorage {
+  async getSerialMapping(serialNumber: string): Promise<SerialMapping | undefined> {
+    const [result] = await db
+      .select()
+      .from(serialMappings)
+      .where(eq(serialMappings.serialNumber, serialNumber))
+      .limit(1);
+    return result;
+  }
+
+  async createSerialMapping(mapping: InsertSerialMapping): Promise<SerialMapping> {
+    const [result] = await db
+      .insert(serialMappings)
+      .values(mapping)
+      .onConflictDoUpdate({
+        target: serialMappings.serialNumber,
+        set: {
+          sku: mapping.sku,
+          brand: mapping.brand,
+        },
+      })
+      .returning();
+    return result;
+  }
+
+  async createSerialMappingsBulk(mappings: InsertSerialMapping[]): Promise<void> {
+    if (mappings.length === 0) return;
+    
+    await db
+      .insert(serialMappings)
+      .values(mappings)
+      .onConflictDoUpdate({
+        target: serialMappings.serialNumber,
+        set: {
+          sku: sql`excluded.sku`,
+          brand: sql`excluded.brand`,
+        },
+      });
+  }
+
+  async getCachedProduct(sku: string): Promise<ApiCache | undefined> {
+    const [result] = await db
+      .select()
+      .from(apiCache)
+      .where(eq(apiCache.sku, sku))
+      .limit(1);
+    
+    if (!result) return undefined;
+    
+    if (new Date() > result.expiresAt) {
+      await db.delete(apiCache).where(eq(apiCache.sku, sku));
+      return undefined;
+    }
+    
+    return result;
+  }
+
+  async setCachedProduct(cache: InsertApiCache): Promise<ApiCache> {
+    const [result] = await db
+      .insert(apiCache)
+      .values(cache)
+      .onConflictDoUpdate({
+        target: apiCache.sku,
+        set: {
+          productData: cache.productData,
+          cachedAt: new Date(),
+          expiresAt: cache.expiresAt,
+        },
+      })
+      .returning();
+    return result;
+  }
+
+  async clearExpiredCache(): Promise<void> {
+    await db.delete(apiCache).where(lt(apiCache.expiresAt, new Date()));
+  }
+}
+
+export const storage = new DbStorage();

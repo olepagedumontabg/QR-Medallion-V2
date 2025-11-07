@@ -8,7 +8,6 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Download, Upload, Database, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
-import { apiRequest } from '@/lib/queryClient';
 
 interface ImportResult {
   success: boolean;
@@ -47,11 +46,18 @@ export default function AdminPage() {
 
     setFtpLoading(true);
     try {
-      const result = await apiRequest<ImportResult>('/api/ftp/import', {
+      const response = await fetch('/api/ftp/import', {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(ftpConfig),
       });
 
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
+        throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      const result: ImportResult = await response.json();
       setLastResult(result);
 
       if (result.success) {
@@ -62,7 +68,7 @@ export default function AdminPage() {
       } else {
         toast({
           title: 'Import Failed',
-          description: result.errors.join(', '),
+          description: result.errors?.join(', ') || 'Unknown error',
           variant: 'destructive',
         });
       }
@@ -89,11 +95,18 @@ export default function AdminPage() {
 
     setCsvLoading(true);
     try {
-      const result = await apiRequest<ImportResult>('/api/import/csv', {
+      const response = await fetch('/api/import/csv', {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ csvContent }),
       });
 
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
+        throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      const result: ImportResult = await response.json();
       setLastResult(result);
 
       if (result.success) {
@@ -105,7 +118,7 @@ export default function AdminPage() {
       } else {
         toast({
           title: 'Import Failed',
-          description: result.errors.join(', '),
+          description: result.errors?.join(', ') || 'Unknown error',
           variant: 'destructive',
         });
       }
@@ -302,7 +315,7 @@ export default function AdminPage() {
                     <p className="text-sm">
                       Records imported: {lastResult.recordsImported}
                     </p>
-                    {lastResult.errors.length > 0 && (
+                    {lastResult.errors && lastResult.errors.length > 0 && (
                       <div className="mt-2">
                         <p className="text-sm font-medium">Errors:</p>
                         <ul className="text-sm list-disc list-inside">

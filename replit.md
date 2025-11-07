@@ -1,0 +1,100 @@
+# Serial Number Lookup Application
+
+## Overview
+
+This is a web application that allows users to look up product information by entering a serial number. The application fetches product details including images, specifications, installation guides, and other documentation. It features a clean, modern interface built with React and shadcn/ui components, backed by a Node.js/Express server with PostgreSQL database storage.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+
+**Framework & Build System**
+- React 18+ with TypeScript for type safety and modern component patterns
+- Vite as the build tool and development server for fast hot module replacement
+- Client-side routing using Wouter (lightweight alternative to React Router)
+
+**UI Component Library**
+- shadcn/ui component system (New York style variant) providing accessible, customizable components built on Radix UI primitives
+- Tailwind CSS for utility-first styling with custom design tokens
+- Custom color system using CSS variables for theming support (light/dark modes)
+
+**State Management**
+- TanStack Query (React Query) for server state management, caching, and data fetching
+- Local component state with React hooks for UI-specific state
+
+**Design System**
+- Typography: Inter font family with defined hierarchy (headings, body, labels)
+- Spacing: Tailwind spacing primitives (2, 4, 6, 8, 12, 16, 24)
+- Component patterns inspired by Linear's clean design approach
+- Mobile-responsive layouts with breakpoint-based grid systems
+
+### Backend Architecture
+
+**Server Framework**
+- Express.js server with TypeScript for API endpoints
+- Custom middleware for request logging and JSON body parsing
+- Development mode integration with Vite's middleware for seamless HMR
+
+**API Design**
+- RESTful endpoints for product lookup (`/api/products/:serialNumber`)
+- Admin endpoints for serial mapping management and FTP import
+- Structured error handling with appropriate HTTP status codes
+
+**Data Layer**
+- Drizzle ORM for type-safe database queries and schema management
+- Dual storage implementation (in-memory and PostgreSQL) via IStorage interface
+- Database connection pooling using Neon's serverless PostgreSQL driver with WebSocket support
+
+### Database Schema
+
+**Serial Mappings Table**
+- Stores mapping between serial numbers and SKUs
+- Fields: `serial_number` (primary key), `sku`, `brand`, `created_at`
+- Used for initial product lookup before fetching detailed information
+
+**API Cache Table**
+- Caches external API responses to reduce redundant calls
+- Fields: `sku` (primary key), `product_data` (JSONB), `cached_at`, `expires_at`
+- Time-to-live (TTL) based expiration for automatic cache invalidation
+
+**Schema Management**
+- Drizzle Kit for migrations and schema synchronization
+- Zod integration for runtime validation of database operations
+
+### External Dependencies
+
+**Database**
+- Neon Serverless PostgreSQL for production database hosting
+- WebSocket-based connection protocol for serverless compatibility
+- Connection pooling for efficient resource management
+
+**Third-Party Services**
+- FTP server integration via basic-ftp package for CSV import functionality
+- External product API (placeholder implementation with mock data for SKU details)
+- Cloudinary CDN for product image hosting
+
+**UI Component Dependencies**
+- Radix UI primitives for accessible, unstyled component foundations
+- Lucide React for icon library
+- class-variance-authority (CVA) for component variant management
+- CMDK for command palette functionality
+
+**Development Tools**
+- Replit-specific plugins for development banner, error overlay, and cartographer integration
+- ESBuild for production server bundling
+- tsx for TypeScript execution in development
+
+**Data Import Strategy**
+- FTP connection supports secure/insecure modes with configurable credentials
+- CSV parsing with validation and bulk insert operations
+- Admin interface for triggering manual imports and viewing import results
+
+**Caching Strategy**
+- Product data cached in database after initial API fetch
+- 24-hour TTL for cache entries
+- Automatic cache clearing for expired entries
+- Reduces external API calls and improves response times
