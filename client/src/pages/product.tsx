@@ -1,0 +1,77 @@
+import { useParams, useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import ProductDetail from "@/components/ProductDetail";
+import { Button } from "@/components/ui/button";
+import { Loader2 } from "lucide-react";
+
+interface ProductData {
+  id: string;
+  name: string;
+  sku: string;
+  brand: string;
+  price?: string;
+  images: string[];
+  description: string;
+  specifications: Array<{ label: string; value: string }>;
+  features: string[];
+  guides: Array<{ name: string; type: string; size: string }>;
+  specSheets: Array<{ name: string; type: string; size: string }>;
+}
+
+export default function ProductPage() {
+  const params = useParams();
+  const [, setLocation] = useLocation();
+  const serialNumber = params.serialNumber;
+
+  const { data: product, isLoading, error } = useQuery<ProductData>({
+    queryKey: ["/api/products", serialNumber],
+    enabled: !!serialNumber,
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen p-4">
+        <Loader2 className="w-12 h-12 animate-spin text-primary mb-4" data-testid="loader-product" />
+        <p className="text-muted-foreground">Loading product details...</p>
+      </div>
+    );
+  }
+
+  if (error || !product) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen p-4 text-center">
+        <div className="max-w-md space-y-4">
+          <h1 className="text-2xl font-semibold" data-testid="text-error-title">Product Not Found</h1>
+          <p className="text-muted-foreground" data-testid="text-error-message">
+            We couldn't find a product with serial number <span className="font-mono font-semibold">{serialNumber}</span>.
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Please check the serial number and try again, or contact support for assistance.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center pt-4">
+            <Button 
+              onClick={() => setLocation("/")} 
+              variant="default"
+              data-testid="button-home"
+            >
+              Go to Homepage
+            </Button>
+            <Button 
+              onClick={() => window.location.reload()} 
+              variant="outline"
+              data-testid="button-retry"
+            >
+              Try Again
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen">
+      <ProductDetail product={product} />
+    </div>
+  );
+}

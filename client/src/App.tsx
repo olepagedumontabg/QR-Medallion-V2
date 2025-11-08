@@ -9,6 +9,7 @@ import ProductDetail from "@/components/ProductDetail";
 import LoadingSkeleton from "@/components/LoadingSkeleton";
 import ErrorState from "@/components/ErrorState";
 import AdminPage from "@/pages/admin";
+import ProductPage from "@/pages/product";
 import NotFound from "@/pages/not-found";
 
 function HomePage() {
@@ -82,6 +83,7 @@ function Router() {
     <Switch>
       <Route path="/" component={HomePage} />
       <Route path="/admin" component={AdminPage} />
+      <Route path="/:serialNumber" component={ProductPage} />
       <Route component={NotFound} />
     </Switch>
   );

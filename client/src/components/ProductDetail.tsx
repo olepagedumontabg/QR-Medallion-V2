@@ -24,7 +24,7 @@ interface ProductData {
 
 interface ProductDetailProps {
   product: ProductData;
-  onNewSearch: () => void;
+  onNewSearch?: () => void;
 }
 
 export default function ProductDetail({ product }: ProductDetailProps) {
