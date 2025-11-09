@@ -139,6 +139,43 @@ async function fetchProductFromExternalApi(sku: string, brand: string): Promise<
         'Pre-Leveled Base',
         'Limited Lifetime Warranty'
       ]
+    },
+    'DL-ENIGMA-X': {
+      name: 'Enigma-X Sliding Shower Enclosure',
+      price: '$1,599.99',
+      images: [
+        'https://images.unsplash.com/photo-1620626011761-996317b8d101?w=800&q=80',
+        'https://images.unsplash.com/photo-1552321554-5fefe8c9ef14?w=800&q=80'
+      ],
+      description: 'The Enigma-X features a modern sliding door design with premium 3/8" tempered glass and brushed stainless steel hardware. This frameless enclosure combines style and functionality for a luxurious shower experience.',
+      specifications: [
+        { label: 'Width', value: '56-60 inches' },
+        { label: 'Height', value: '76 inches' },
+        { label: 'Glass Thickness', value: '3/8" (10mm) tempered' },
+        { label: 'Finish', value: 'Brushed Stainless Steel' },
+        { label: 'Door Type', value: 'Sliding' },
+        { label: 'Glass Type', value: 'Clear' },
+        { label: 'Installation', value: 'Corner or Alcove' },
+        { label: 'Warranty', value: 'Limited Lifetime' }
+      ],
+      guides: [
+        { name: 'Installation Manual', type: 'PDF', size: '4.1 MB' },
+        { name: 'Care & Cleaning Guide', type: 'PDF', size: '1.3 MB' },
+        { name: 'Assembly Instructions', type: 'PDF', size: '2.7 MB' }
+      ],
+      specSheets: [
+        { name: 'Technical Specifications', type: 'PDF', size: '1.4 MB' },
+        { name: 'Warranty Information', type: 'PDF', size: '890 KB' }
+      ],
+      features: [
+        'Frameless Design',
+        '3/8" Tempered Glass',
+        'Self-Closing Sliding Mechanism',
+        'Brushed Stainless Steel Hardware',
+        'Clear Glass with ShowerGuard Coating',
+        'Reversible Installation',
+        'Limited Lifetime Warranty'
+      ]
     }
   };
 
