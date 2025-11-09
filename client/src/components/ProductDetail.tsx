@@ -8,11 +8,19 @@ import {
 } from '@/components/ui/accordion';
 import { cn } from '@/lib/utils';
 
+interface BrandInfo {
+  name: string;
+  logo: string;
+  phone: string;
+  email: string;
+}
+
 interface ProductData {
   id: string;
   name: string;
   sku: string;
   brand: string;
+  brandInfo: BrandInfo | null;
   price?: string;
   images: string[];
   description: string;
@@ -64,11 +72,15 @@ export default function ProductDetail({ product }: ProductDetailProps) {
         {/* Header */}
         <div className="bg-black text-white py-3 px-6 flex items-center justify-center">
           <div className="h-10 flex items-center" data-testid="header-logo">
-            <img 
-              src="https://assets-us-01.kc-usercontent.com:443/931a268f-1a39-00d6-4333-52fed69876ac/2a7c5340-65a0-4582-9739-6849fffb8fef/produits-neptune-white.svg"
-              alt={product.brand}
-              className="h-10"
-            />
+            {product.brandInfo?.logo ? (
+              <img 
+                src={product.brandInfo.logo}
+                alt={product.brand}
+                className="h-10"
+              />
+            ) : (
+              <span className="text-lg font-semibold">{product.brand}</span>
+            )}
           </div>
         </div>
 
@@ -137,24 +149,26 @@ export default function ProductDetail({ product }: ProductDetailProps) {
           </div>
 
           {/* Contact Information */}
-          <div className="space-y-3 pt-2">
-            <a
-              href="tel:1-866-731-8378"
-              className="flex items-center gap-2 text-sm text-foreground hover-elevate active-elevate-2 p-2 -m-2 rounded-md"
-              data-testid="link-phone"
-            >
-              <Phone className="h-4 w-4" />
-              <span className="underline">After-sale service: 1-866-731-8378</span>
-            </a>
-            <a
-              href="mailto:support@neptune.com"
-              className="flex items-center gap-2 text-sm text-foreground hover-elevate active-elevate-2 p-2 -m-2 rounded-md"
-              data-testid="link-email"
-            >
-              <Mail className="h-4 w-4" />
-              <span className="underline">support@neptune.com</span>
-            </a>
-          </div>
+          {product.brandInfo && (
+            <div className="space-y-3 pt-2">
+              <a
+                href={`tel:${product.brandInfo.phone}`}
+                className="flex items-center gap-2 text-sm text-foreground hover-elevate active-elevate-2 p-2 -m-2 rounded-md"
+                data-testid="link-phone"
+              >
+                <Phone className="h-4 w-4" />
+                <span className="underline">After-sale service: {product.brandInfo.phone}</span>
+              </a>
+              <a
+                href={`mailto:${product.brandInfo.email}`}
+                className="flex items-center gap-2 text-sm text-foreground hover-elevate active-elevate-2 p-2 -m-2 rounded-md"
+                data-testid="link-email"
+              >
+                <Mail className="h-4 w-4" />
+                <span className="underline">{product.brandInfo.email}</span>
+              </a>
+            </div>
+          )}
 
           {/* Accordion Menu */}
           <Accordion type="single" collapsible className="w-full pb-8">

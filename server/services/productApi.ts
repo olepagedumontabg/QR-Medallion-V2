@@ -1,4 +1,5 @@
 import { storage } from "../storage";
+import { getBrandInfo, type BrandInfo } from "../config/brands";
 
 // Product data structure matching frontend expectations
 export interface ProductData {
@@ -6,6 +7,7 @@ export interface ProductData {
   name: string;
   sku: string;
   brand: string;
+  brandInfo: BrandInfo | null;
   price?: string;
   images: string[];
   description: string;
@@ -101,16 +103,55 @@ async function fetchProductFromExternalApi(sku: string, brand: string): Promise<
         'Weather Resistant (IP65)',
         'Cloud & Local Storage'
       ]
+    },
+    'UTIS-6032-L': {
+      name: 'UTIS 60x32 Alcove Bathtub',
+      price: '$899.99',
+      images: [
+        'https://res.cloudinary.com/american-bath-group/image/upload/v1732033057/abg-graphics/original-images/maax/images/utile/utis-6032/soak/maax-utis-6032-l-soak.jpg',
+        'https://res.cloudinary.com/american-bath-group/image/upload/v1732033057/abg-graphics/original-images/maax/images/utile/utis-6032/deco/maax-utis-6032-l-deco.jpg'
+      ],
+      description: 'The UTIS bathtub offers exceptional comfort and durability with its high-gloss acrylic construction. Features an integrated tile flange and slip-resistant floor for safety.',
+      specifications: [
+        { label: 'Dimensions', value: '60" × 32" × 20.5"' },
+        { label: 'Material', value: 'High-gloss acrylic' },
+        { label: 'Installation Type', value: 'Alcove' },
+        { label: 'Drain Position', value: 'Left' },
+        { label: 'Capacity', value: '60 gallons' },
+        { label: 'Weight', value: '80 lbs' },
+        { label: 'Color', value: 'White' },
+        { label: 'Warranty', value: 'Limited Lifetime' }
+      ],
+      guides: [
+        { name: 'Installation Instructions', type: 'PDF', size: '2.3 MB' },
+        { name: 'Care & Maintenance', type: 'PDF', size: '1.1 MB' },
+        { name: 'Rough-In Guide', type: 'PDF', size: '850 KB' }
+      ],
+      specSheets: [
+        { name: 'Technical Specifications', type: 'PDF', size: '1.2 MB' },
+        { name: 'Warranty Information', type: 'PDF', size: '780 KB' }
+      ],
+      features: [
+        'High-Gloss Acrylic Finish',
+        'Integrated Tile Flange',
+        'Slip-Resistant Floor',
+        'Easy to Clean Surface',
+        'Pre-Leveled Base',
+        'Limited Lifetime Warranty'
+      ]
     }
   };
 
   const productData = mockProducts[sku];
   if (!productData) return null;
 
+  const brandInfo = getBrandInfo(brand);
+
   return {
     id: '', // Will be set from serial number
     sku,
     brand,
+    brandInfo,
     ...productData,
   } as ProductData;
 }

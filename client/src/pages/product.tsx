@@ -4,11 +4,19 @@ import ProductDetail from "@/components/ProductDetail";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 
+interface BrandInfo {
+  name: string;
+  logo: string;
+  phone: string;
+  email: string;
+}
+
 interface ProductData {
   id: string;
   name: string;
   sku: string;
   brand: string;
+  brandInfo: BrandInfo | null;
   price?: string;
   images: string[];
   description: string;
