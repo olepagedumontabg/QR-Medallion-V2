@@ -12,14 +12,14 @@ export const brandConfig: Record<string, BrandInfo> = {
     logo: "https://assets-us-01.kc-usercontent.com:443/931a268f-1a39-00d6-4333-52fed69876ac/2a7c5340-65a0-4582-9739-6849fffb8fef/produits-neptune-white.svg",
     phone: "1-866-463-7886",
     email: "info@produitsneptune.com",
-    headerColor: "#000000"
+    headerColor: "#C9DE31"
   },
   Maax: {
     name: "Maax",
     logo: "https://res.cloudinary.com/american-bath-group/image/upload/v1622044910/websites-product-info-and-content/maax/content/common/logo/maax-us-logo.svg",
     phone: "1-877-438-6229",
     email: "support@maax.com",
-    headerColor: "#1a1a1a"
+    headerColor: "#000000"
   },
   DreamLine: {
     name: "DreamLine",
