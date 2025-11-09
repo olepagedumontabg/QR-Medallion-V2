@@ -9,6 +9,7 @@ interface BrandInfo {
   logo: string;
   phone: string;
   email: string;
+  headerColor: string;
 }
 
 interface ProductData {

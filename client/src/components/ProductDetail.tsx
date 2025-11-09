@@ -13,6 +13,7 @@ interface BrandInfo {
   logo: string;
   phone: string;
   email: string;
+  headerColor: string;
 }
 
 interface ProductData {
@@ -70,7 +71,10 @@ export default function ProductDetail({ product }: ProductDetailProps) {
     <div className="min-h-screen bg-background">
       <div className="max-w-md mx-auto bg-card shadow-lg min-h-screen">
         {/* Header */}
-        <div className="bg-black text-white py-3 px-6 flex items-center justify-center">
+        <div 
+          className="text-white py-3 px-6 flex items-center justify-center"
+          style={{ backgroundColor: product.brandInfo?.headerColor || '#000000' }}
+        >
           <div className="h-10 flex items-center" data-testid="header-logo">
             {product.brandInfo?.logo ? (
               <img 
