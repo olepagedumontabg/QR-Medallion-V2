@@ -111,10 +111,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Salsify webhook endpoint for product data imports
   app.post("/api/webhooks/salsify-import", async (req, res) => {
     try {
-      const webhookSecret = process.env.WEBHOOK_SECRET;
+      const webhookSecret = process.env.SALSIFY_WEBHOOK_KEY;
       
       if (!webhookSecret) {
-        console.error("WEBHOOK_SECRET environment variable not set");
+        console.error("SALSIFY_WEBHOOK_KEY environment variable not set");
         return res.status(500).json({ error: "Webhook not configured" });
       }
 
