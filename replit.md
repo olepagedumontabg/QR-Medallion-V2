@@ -93,6 +93,7 @@ Preferred communication style: Simple, everyday language.
 - FTP connection supports secure/insecure modes with configurable credentials
 - CSV parsing with validation and bulk insert operations
 - Admin interface for triggering manual imports and viewing import results
+- Salsify webhook integration filters products by inheritance level (only "Sellable" products imported, "Base" products ignored)
 
 **Caching Strategy**
 - Product data cached in database after initial API fetch

@@ -117,6 +117,13 @@ export class SalsifyParser {
     }
 
     for (const product of products) {
+      // Skip products with "Base" inheritance level - only process "Sellable" products
+      const inheritanceLevel = product["salsify:data_inheritance_hierarchy_level_id"];
+      if (inheritanceLevel === "Base") {
+        console.log(`Skipping Base product: ${product["salsify:id"]}`);
+        continue;
+      }
+      
       const mergedData = this.mergeParentData(product, productMap);
       const sku = this.extractSKU(mergedData);
       

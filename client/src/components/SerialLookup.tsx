@@ -61,18 +61,18 @@ export default function SerialLookup({ onLookup }: SerialLookupProps) {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setSerial('SN-2024-001')}
+              onClick={() => setSerial('Olitest1337')}
               data-testid="button-example-1"
             >
-              SN-2024-001
+              Olitest1337
             </Button>
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setSerial('SN-2024-002')}
+              onClick={() => setSerial('Marctest1337')}
               data-testid="button-example-2"
             >
-              SN-2024-002
+              Marctest1337
             </Button>
           </div>
         </div>
