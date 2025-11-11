@@ -15,6 +15,7 @@ interface BrandInfo {
   phone: string;
   email: string;
   headerColor: string;
+  maintenanceUrl: string;
 }
 
 interface ProductData {
@@ -217,25 +218,25 @@ export default function ProductDetail({ product }: ProductDetailProps) {
               );
             })}
 
-            {/* Installation Guides Section */}
-            {product.guides && product.guides.length > 0 && (
-              <AccordionItem value="guides" data-testid="accordion-guides">
+            {/* Documents Section - all documents from product_documents table */}
+            {((product.guides && product.guides.length > 0) || (product.specSheets && product.specSheets.length > 0)) && (
+              <AccordionItem value="documents" data-testid="accordion-documents">
                 <AccordionTrigger className="hover:no-underline">
                   <div className="flex items-center gap-3">
                     <FileText className="h-5 w-5" />
-                    <span>Installation Guides</span>
+                    <span>Documents</span>
                   </div>
                 </AccordionTrigger>
                 <AccordionContent>
                   <div className="space-y-2 pt-2">
-                    {product.guides.map((file, index) => {
+                    {[...(product.guides || []), ...(product.specSheets || [])].map((file, index) => {
                       const downloadUrl = `/api/download?url=${encodeURIComponent(file.url)}&filename=${encodeURIComponent(file.name)}`;
                       return (
                         <a
                           key={index}
                           href={downloadUrl}
                           className="flex items-center justify-between p-3 bg-muted/50 rounded-md hover-elevate active-elevate-2 block"
-                          data-testid={`guide-file-${index}`}
+                          data-testid={`document-file-${index}`}
                         >
                           <span className="text-sm">{file.name}</span>
                           <span className="text-xs text-muted-foreground">{file.type}</span>
@@ -247,31 +248,26 @@ export default function ProductDetail({ product }: ProductDetailProps) {
               </AccordionItem>
             )}
 
-            {/* Specification Sheets & Technical Drawings Section */}
-            {product.specSheets && product.specSheets.length > 0 && (
-              <AccordionItem value="specsheets" data-testid="accordion-specsheets">
+            {/* Maintenance and Care Section */}
+            {product.brandInfo && (
+              <AccordionItem value="maintenance" data-testid="accordion-maintenance">
                 <AccordionTrigger className="hover:no-underline">
                   <div className="flex items-center gap-3">
-                    <FileText className="h-5 w-5" />
-                    <span>Technical Documents</span>
+                    <Wrench className="h-5 w-5" />
+                    <span>Maintenance and Care</span>
                   </div>
                 </AccordionTrigger>
                 <AccordionContent>
-                  <div className="space-y-2 pt-2">
-                    {product.specSheets.map((file, index) => {
-                      const downloadUrl = `/api/download?url=${encodeURIComponent(file.url)}&filename=${encodeURIComponent(file.name)}`;
-                      return (
-                        <a
-                          key={index}
-                          href={downloadUrl}
-                          className="flex items-center justify-between p-3 bg-muted/50 rounded-md hover-elevate active-elevate-2 block"
-                          data-testid={`specsheet-file-${index}`}
-                        >
-                          <span className="text-sm">{file.name}</span>
-                          <span className="text-xs text-muted-foreground">{file.type}</span>
-                        </a>
-                      );
-                    })}
+                  <div className="pt-2">
+                    <a
+                      href={product.brandInfo.maintenanceUrl || '#'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary underline hover-elevate p-2 -m-2 rounded-md inline-block"
+                      data-testid="link-maintenance"
+                    >
+                      View maintenance and care instructions on {product.brand} website
+                    </a>
                   </div>
                 </AccordionContent>
               </AccordionItem>

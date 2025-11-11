@@ -114,3 +114,14 @@ Preferred communication style: Simple, everyday language.
 - Decimal-to-fraction conversion with 1/16" precision (45.25 → 45 1/4")
 - Detection based on field name patterns (fields containing "(in.)")
 - Centralized formatting logic in `client/src/lib/formatters.ts`
+
+**Product Display Sections**
+- Product Specifications: Organized by field mapping configuration into accordion sections
+- Documents: Single unified section displaying all documents from product_documents table (Installation Guides, Technical Drawings, Specification Sheets, etc.)
+- Maintenance and Care: Brand-specific maintenance webpage links configured in brands.ts
+- Additional Information: Link to product page on brand website
+
+**Data Architecture**
+- No external product API - all data sourced from PostgreSQL database
+- Product data imported via Salsify webhooks or FTP CSV imports
+- Service layer (productApi.ts) fetches from database only
