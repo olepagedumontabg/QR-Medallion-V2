@@ -16,6 +16,7 @@ export interface ProductData {
   sectionedSpecifications: Record<string, Array<{ label: string; value: string }>>;
   features: string[];
   guides: Array<{ name: string; type: string; size: string; url: string }>;
+  specSheets: Array<{ name: string; type: string; size: string; url: string }>;
 }
 
 /**
@@ -64,8 +65,18 @@ function transformProductData(
     })
     .map((asset) => asset.sourceUrl || asset.url);
 
+  // Categorize documents: Installation Guides go to guides, all other configured types go to specSheets
   const guides = documents
-    .filter((doc) => documentFields.includes(doc.documentType))
+    .filter((doc) => doc.documentType === 'Installation Guides')
+    .map((doc) => ({
+      name: doc.documentName,
+      type: 'PDF',
+      size: 'N/A',
+      url: doc.sourceUrl || doc.url,
+    }));
+
+  const specSheets = documents
+    .filter((doc) => doc.documentType !== 'Installation Guides' && documentFields.includes(doc.documentType))
     .map((doc) => ({
       name: doc.documentName,
       type: 'PDF',

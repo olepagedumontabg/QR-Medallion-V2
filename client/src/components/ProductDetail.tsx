@@ -217,13 +217,13 @@ export default function ProductDetail({ product }: ProductDetailProps) {
               );
             })}
 
-            {/* Documents Section - pulls from documents table */}
+            {/* Installation Guides Section */}
             {product.guides && product.guides.length > 0 && (
-              <AccordionItem value="documents" data-testid="accordion-documents">
+              <AccordionItem value="guides" data-testid="accordion-guides">
                 <AccordionTrigger className="hover:no-underline">
                   <div className="flex items-center gap-3">
                     <FileText className="h-5 w-5" />
-                    <span>Documents</span>
+                    <span>Installation Guides</span>
                   </div>
                 </AccordionTrigger>
                 <AccordionContent>
@@ -235,7 +235,37 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                           key={index}
                           href={downloadUrl}
                           className="flex items-center justify-between p-3 bg-muted/50 rounded-md hover-elevate active-elevate-2 block"
-                          data-testid={`document-file-${index}`}
+                          data-testid={`guide-file-${index}`}
+                        >
+                          <span className="text-sm">{file.name}</span>
+                          <span className="text-xs text-muted-foreground">{file.type}</span>
+                        </a>
+                      );
+                    })}
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            )}
+
+            {/* Specification Sheets & Technical Drawings Section */}
+            {product.specSheets && product.specSheets.length > 0 && (
+              <AccordionItem value="specsheets" data-testid="accordion-specsheets">
+                <AccordionTrigger className="hover:no-underline">
+                  <div className="flex items-center gap-3">
+                    <FileText className="h-5 w-5" />
+                    <span>Technical Documents</span>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                  <div className="space-y-2 pt-2">
+                    {product.specSheets.map((file, index) => {
+                      const downloadUrl = `/api/download?url=${encodeURIComponent(file.url)}&filename=${encodeURIComponent(file.name)}`;
+                      return (
+                        <a
+                          key={index}
+                          href={downloadUrl}
+                          className="flex items-center justify-between p-3 bg-muted/50 rounded-md hover-elevate active-elevate-2 block"
+                          data-testid={`specsheet-file-${index}`}
                         >
                           <span className="text-sm">{file.name}</span>
                           <span className="text-xs text-muted-foreground">{file.type}</span>
