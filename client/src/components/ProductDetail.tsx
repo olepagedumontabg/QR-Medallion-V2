@@ -7,6 +7,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { cn } from '@/lib/utils';
+import { formatFieldLabel, formatSpecValue } from '@/lib/formatters';
 
 interface BrandInfo {
   name: string;
@@ -206,8 +207,8 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                           className="grid grid-cols-2 gap-4 text-sm"
                           data-testid={`spec-row-${sectionId}-${index}`}
                         >
-                          <div className="text-muted-foreground">{spec.label}:</div>
-                          <div className="text-right">{spec.value}</div>
+                          <div className="text-muted-foreground">{formatFieldLabel(spec.label)}:</div>
+                          <div className="text-right">{formatSpecValue(spec.label, spec.value)}</div>
                         </div>
                       ))}
                     </div>
