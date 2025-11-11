@@ -216,110 +216,33 @@ export default function ProductDetail({ product }: ProductDetailProps) {
               );
             })}
 
-            <AccordionItem value="warranty" data-testid="accordion-warranty">
-              <AccordionTrigger className="hover:no-underline">
-                <div className="flex items-center gap-3">
-                  <Shield className="h-5 w-5" />
-                  <span>Warranty Information</span>
-                </div>
-              </AccordionTrigger>
-              <AccordionContent>
-                <div className="space-y-3 pt-2 text-sm">
-                  <p className="text-muted-foreground">
-                    This product comes with a limited lifetime warranty covering manufacturing defects.
-                  </p>
-                  {product.specSheets && product.specSheets.some(s => s.name.includes('Warranty')) && (
-                    <div className="space-y-2">
-                      {product.specSheets
-                        .filter(s => s.name.includes('Warranty'))
-                        .map((file, index) => (
-                          <div
-                            key={index}
-                            className="flex items-center justify-between p-3 bg-muted/50 rounded-md"
-                            data-testid={`warranty-file-${index}`}
-                          >
-                            <span className="text-sm">{file.name}</span>
-                            <span className="text-xs text-muted-foreground">{file.size}</span>
-                          </div>
-                        ))}
-                    </div>
-                  )}
-                </div>
-              </AccordionContent>
-            </AccordionItem>
+            {/* Documents Section - pulls from documents table */}
+            {product.guides && product.guides.length > 0 && (
+              <AccordionItem value="documents" data-testid="accordion-documents">
+                <AccordionTrigger className="hover:no-underline">
+                  <div className="flex items-center gap-3">
+                    <FileText className="h-5 w-5" />
+                    <span>Documents</span>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                  <div className="space-y-2 pt-2">
+                    {product.guides.map((file, index) => (
+                      <div
+                        key={index}
+                        className="flex items-center justify-between p-3 bg-muted/50 rounded-md hover-elevate"
+                        data-testid={`document-file-${index}`}
+                      >
+                        <span className="text-sm">{file.name}</span>
+                        <span className="text-xs text-muted-foreground">{file.type}</span>
+                      </div>
+                    ))}
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            )}
 
-            <AccordionItem value="technical" data-testid="accordion-technical">
-              <AccordionTrigger className="hover:no-underline">
-                <div className="flex items-center gap-3">
-                  <FileText className="h-5 w-5" />
-                  <span>Technical Information</span>
-                </div>
-              </AccordionTrigger>
-              <AccordionContent>
-                <div className="space-y-3 pt-2">
-                  {product.features && product.features.length > 0 && (
-                    <div className="space-y-2">
-                      <p className="text-sm font-medium">Key Features:</p>
-                      <ul className="space-y-2 text-sm text-muted-foreground">
-                        {product.features.map((feature, index) => (
-                          <li key={index} className="flex items-start gap-2">
-                            <span className="text-primary mt-0.5">•</span>
-                            <span>{feature}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                  {product.specSheets && product.specSheets.some(s => s.name.includes('Technical')) && (
-                    <div className="space-y-2 mt-4">
-                      {product.specSheets
-                        .filter(s => s.name.includes('Technical'))
-                        .map((file, index) => (
-                          <div
-                            key={index}
-                            className="flex items-center justify-between p-3 bg-muted/50 rounded-md"
-                            data-testid={`technical-file-${index}`}
-                          >
-                            <span className="text-sm">{file.name}</span>
-                            <span className="text-xs text-muted-foreground">{file.size}</span>
-                          </div>
-                        ))}
-                    </div>
-                  )}
-                </div>
-              </AccordionContent>
-            </AccordionItem>
-
-            <AccordionItem value="installation" data-testid="accordion-installation">
-              <AccordionTrigger className="hover:no-underline">
-                <div className="flex items-center gap-3">
-                  <Wrench className="h-5 w-5" />
-                  <span>Installation & Care</span>
-                </div>
-              </AccordionTrigger>
-              <AccordionContent>
-                <div className="space-y-3 pt-2">
-                  <p className="text-sm text-muted-foreground">
-                    Download installation guides and care instructions:
-                  </p>
-                  {product.guides && product.guides.length > 0 && (
-                    <div className="space-y-2">
-                      {product.guides.map((file, index) => (
-                        <div
-                          key={index}
-                          className="flex items-center justify-between p-3 bg-muted/50 rounded-md hover-elevate"
-                          data-testid={`guide-file-${index}`}
-                        >
-                          <span className="text-sm">{file.name}</span>
-                          <span className="text-xs text-muted-foreground">{file.size}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </AccordionContent>
-            </AccordionItem>
-
+            {/* Additional Information - includes product page link */}
             <AccordionItem value="additional" data-testid="accordion-additional">
               <AccordionTrigger className="hover:no-underline">
                 <div className="flex items-center gap-3">
@@ -330,6 +253,20 @@ export default function ProductDetail({ product }: ProductDetailProps) {
               <AccordionContent>
                 <div className="space-y-3 pt-2 text-sm">
                   <p className="text-muted-foreground">{product.description}</p>
+                  
+                  {/* Product Page Link - will be populated from Salsify field */}
+                  <div className="pt-2">
+                    <a
+                      href="https://www.dreamline.com/products/bathtubs"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary underline hover-elevate p-2 -m-2 rounded-md inline-block"
+                      data-testid="link-product-page"
+                    >
+                      View product on {product.brand} website
+                    </a>
+                  </div>
+
                   {product.price && (
                     <div className="pt-2">
                       <span className="text-muted-foreground">Price: </span>
