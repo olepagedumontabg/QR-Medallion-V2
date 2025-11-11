@@ -16,7 +16,7 @@ import {
   productDocuments,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, lt, sql } from "drizzle-orm";
+import { eq, lt, sql, desc } from "drizzle-orm";
 
 export interface IStorage {
   // Serial mapping operations
@@ -51,6 +51,7 @@ export class MemStorage implements IStorage {
   private productsMap: Map<string, Product>;
   private assetsMap: Map<string, ProductAsset>;
   private documentsMap: Map<string, ProductDocument>;
+  private nextSerialMappingId: number;
 
   constructor() {
     this.serialMappings = new Map();
@@ -58,6 +59,7 @@ export class MemStorage implements IStorage {
     this.productsMap = new Map();
     this.assetsMap = new Map();
     this.documentsMap = new Map();
+    this.nextSerialMappingId = 1;
   }
 
   async getSerialMapping(serialNumber: string): Promise<SerialMapping | undefined> {
@@ -66,6 +68,7 @@ export class MemStorage implements IStorage {
 
   async createSerialMapping(mapping: InsertSerialMapping): Promise<SerialMapping> {
     const serialMapping: SerialMapping = {
+      id: this.nextSerialMappingId++,
       ...mapping,
       createdAt: new Date(),
     };
@@ -209,6 +212,7 @@ class DbStorage implements IStorage {
       .select()
       .from(serialMappings)
       .where(eq(serialMappings.serialNumber, serialNumber))
+      .orderBy(desc(serialMappings.createdAt))
       .limit(1);
     return result;
   }
@@ -217,13 +221,6 @@ class DbStorage implements IStorage {
     const [result] = await db
       .insert(serialMappings)
       .values(mapping)
-      .onConflictDoUpdate({
-        target: serialMappings.serialNumber,
-        set: {
-          sku: mapping.sku,
-          brand: mapping.brand,
-        },
-      })
       .returning();
     return result;
   }
@@ -233,14 +230,7 @@ class DbStorage implements IStorage {
     
     await db
       .insert(serialMappings)
-      .values(mappings)
-      .onConflictDoUpdate({
-        target: serialMappings.serialNumber,
-        set: {
-          sku: sql`excluded.sku`,
-          brand: sql`excluded.brand`,
-        },
-      });
+      .values(mappings);
   }
 
   async getCachedProduct(sku: string): Promise<ApiCache | undefined> {
