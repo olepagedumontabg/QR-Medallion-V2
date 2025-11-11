@@ -22,7 +22,7 @@ export const brandConfig: Record<string, BrandInfo> = {
     headerColor: "#000000"
   },
   DreamLine: {
-    name: "DreamLine",
+    name: "Dreamline",
     logo: "https://res.cloudinary.com/american-bath-group/image/upload/v1744654351/websites-product-info-and-content/dreamline/content/common/logo/dreamline-logo-white.png",
     phone: "1-866-731-8378",
     email: "support@dreamline.com",
