@@ -228,18 +228,20 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                 </AccordionTrigger>
                 <AccordionContent>
                   <div className="space-y-2 pt-2">
-                    {product.guides.map((file, index) => (
-                      <a
-                        key={index}
-                        href={file.url}
-                        download
-                        className="flex items-center justify-between p-3 bg-muted/50 rounded-md hover-elevate active-elevate-2 block"
-                        data-testid={`document-file-${index}`}
-                      >
-                        <span className="text-sm">{file.name}</span>
-                        <span className="text-xs text-muted-foreground">{file.type}</span>
-                      </a>
-                    ))}
+                    {product.guides.map((file, index) => {
+                      const downloadUrl = `/api/download?url=${encodeURIComponent(file.url)}&filename=${encodeURIComponent(file.name)}`;
+                      return (
+                        <a
+                          key={index}
+                          href={downloadUrl}
+                          className="flex items-center justify-between p-3 bg-muted/50 rounded-md hover-elevate active-elevate-2 block"
+                          data-testid={`document-file-${index}`}
+                        >
+                          <span className="text-sm">{file.name}</span>
+                          <span className="text-xs text-muted-foreground">{file.type}</span>
+                        </a>
+                      );
+                    })}
                   </div>
                 </AccordionContent>
               </AccordionItem>

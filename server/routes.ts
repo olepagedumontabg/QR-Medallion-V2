@@ -170,6 +170,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Document download proxy - forces download for cross-origin files
+  app.get("/api/download", async (req, res) => {
+    try {
+      const url = req.query.url as string;
+      const filename = req.query.filename as string;
+      
+      if (!url) {
+        return res.status(400).json({ error: "URL parameter is required" });
+      }
+
+      // Fetch the file from the external URL (e.g., Cloudinary)
+      const response = await fetch(url);
+      
+      if (!response.ok) {
+        return res.status(response.status).json({ error: "Failed to fetch file" });
+      }
+
+      // Set headers to force download
+      const contentType = response.headers.get('content-type') || 'application/pdf';
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Content-Disposition', `attachment; filename="${filename || 'document.pdf'}"`);
+
+      // Stream the file to the client
+      if (response.body) {
+        const reader = response.body.getReader();
+        const stream = async () => {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            res.write(value);
+          }
+          res.end();
+        };
+        await stream();
+      } else {
+        res.status(500).json({ error: "No response body" });
+      }
+    } catch (error) {
+      console.error("Error proxying download:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

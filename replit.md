@@ -42,6 +42,7 @@ Preferred communication style: Simple, everyday language.
 **API Design**
 - RESTful endpoints for product lookup (`/api/products/:serialNumber`)
 - Admin endpoints for serial mapping management and FTP import
+- Download proxy endpoint (`/api/download`) for cross-origin document downloads with proper Content-Disposition headers
 - Structured error handling with appropriate HTTP status codes
 
 **Data Layer**
@@ -98,3 +99,17 @@ Preferred communication style: Simple, everyday language.
 - 24-hour TTL for cache entries
 - Automatic cache clearing for expired entries
 - Reduces external API calls and improves response times
+
+**Document Download System**
+- Download proxy endpoint (`/api/download`) streams files from external CDN (Cloudinary)
+- Forces downloads with proper `Content-Disposition: attachment` headers
+- Bypasses cross-origin restrictions that prevent direct downloads
+- Users remain on product page while files download to their device
+- Mobile-optimized UX - no tab switching required
+
+**Field Formatting System**
+- Automatic field label cleanup (removes unit suffixes like "(in.)" from display)
+- Intelligent measurement value formatting for inch-based fields
+- Decimal-to-fraction conversion with 1/16" precision (45.25 → 45 1/4")
+- Detection based on field name patterns (fields containing "(in.)")
+- Centralized formatting logic in `client/src/lib/formatters.ts`
