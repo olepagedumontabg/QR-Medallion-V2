@@ -1,10 +1,11 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, jsonb, serial } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 export const serialMappings = pgTable("serial_mappings", {
-  serialNumber: varchar("serial_number", { length: 255 }).primaryKey(),
+  id: serial("id").primaryKey(),
+  serialNumber: varchar("serial_number", { length: 255 }).notNull(),
   sku: varchar("sku", { length: 255 }).notNull(),
   brand: varchar("brand", { length: 255 }).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -51,6 +52,7 @@ export const productDocuments = pgTable("product_documents", {
 });
 
 export const insertSerialMappingSchema = createInsertSchema(serialMappings).omit({
+  id: true,
   createdAt: true,
 });
 
