@@ -1,4 +1,5 @@
 import type { InsertProduct, InsertProductAsset, InsertProductDocument } from "@shared/schema";
+import { documentFields, assetFields } from "../config/fieldMapping";
 
 interface SalsifyHeader {
   version: string;
@@ -41,21 +42,6 @@ interface ParsedProductData {
   assets: InsertProductAsset[];
   documents: InsertProductDocument[];
 }
-
-const DOCUMENT_FIELDS = [
-  "Installation Guides",
-  "Warranty Documentation",
-  "Care Instructions",
-  "Specification Sheet",
-];
-
-const IMAGE_FIELDS = [
-  "Lifestyle Image",
-  "Crop Image",
-  "Alternative Image 01",
-  "Alternative Image 02",
-  "Alternative Image 03",
-];
 
 export class SalsifyParser {
   private digitalAssetMap: Map<string, SalsifyDigitalAsset> = new Map();
@@ -117,10 +103,10 @@ export class SalsifyParser {
     }
 
     for (const product of products) {
-      // Skip products with "Base" inheritance level - only process "Sellable" products
+      // Only process products with "Sellable" inheritance level
       const inheritanceLevel = product["salsify:data_inheritance_hierarchy_level_id"];
-      if (inheritanceLevel === "Base") {
-        console.log(`Skipping Base product: ${product["salsify:id"]}`);
+      if (inheritanceLevel !== "Sellable") {
+        console.log(`Skipping non-Sellable product (level: ${inheritanceLevel}): ${product["salsify:id"]}`);
         continue;
       }
       
@@ -243,11 +229,11 @@ export class SalsifyParser {
   }
 
   private isAssetField(fieldName: string): boolean {
-    return IMAGE_FIELDS.includes(fieldName);
+    return assetFields.includes(fieldName);
   }
 
   private isDocumentField(fieldName: string): boolean {
-    return DOCUMENT_FIELDS.includes(fieldName);
+    return documentFields.includes(fieldName);
   }
 
   private resolveAssetReference(

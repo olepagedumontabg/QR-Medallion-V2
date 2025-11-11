@@ -33,6 +33,7 @@ export const assetFields = [
 
 export const documentFields = [
   "Installation Guides",
+  "Technical Drawing",
   "Warranty Documentation",
   "Care Instructions",
   "Specification Sheet",
