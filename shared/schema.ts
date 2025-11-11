@@ -17,6 +17,39 @@ export const apiCache = pgTable("api_cache", {
   expiresAt: timestamp("expires_at").notNull(),
 });
 
+export const products = pgTable("products", {
+  sku: varchar("sku", { length: 255 }).primaryKey(),
+  salsifyId: varchar("salsify_id", { length: 255 }),
+  parentId: varchar("parent_id", { length: 255 }),
+  brand: varchar("brand", { length: 255 }).notNull(),
+  productName: text("product_name").notNull(),
+  attributes: jsonb("attributes").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const productAssets = pgTable("product_assets", {
+  id: varchar("id", { length: 255 }).primaryKey(),
+  sku: varchar("sku", { length: 255 }).notNull(),
+  assetType: varchar("asset_type", { length: 100 }).notNull(),
+  assetName: text("asset_name").notNull(),
+  url: text("url").notNull(),
+  sourceUrl: text("source_url"),
+  salsifyId: varchar("salsify_id", { length: 255 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const productDocuments = pgTable("product_documents", {
+  id: varchar("id", { length: 255 }).primaryKey(),
+  sku: varchar("sku", { length: 255 }).notNull(),
+  documentType: varchar("document_type", { length: 100 }).notNull(),
+  documentName: text("document_name").notNull(),
+  url: text("url").notNull(),
+  sourceUrl: text("source_url"),
+  salsifyId: varchar("salsify_id", { length: 255 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const insertSerialMappingSchema = createInsertSchema(serialMappings).omit({
   createdAt: true,
 });
@@ -25,7 +58,26 @@ export const insertApiCacheSchema = createInsertSchema(apiCache).omit({
   cachedAt: true,
 });
 
+export const insertProductSchema = createInsertSchema(products).omit({
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertProductAssetSchema = createInsertSchema(productAssets).omit({
+  createdAt: true,
+});
+
+export const insertProductDocumentSchema = createInsertSchema(productDocuments).omit({
+  createdAt: true,
+});
+
 export type SerialMapping = typeof serialMappings.$inferSelect;
 export type InsertSerialMapping = z.infer<typeof insertSerialMappingSchema>;
 export type ApiCache = typeof apiCache.$inferSelect;
 export type InsertApiCache = z.infer<typeof insertApiCacheSchema>;
+export type Product = typeof products.$inferSelect;
+export type InsertProduct = z.infer<typeof insertProductSchema>;
+export type ProductAsset = typeof productAssets.$inferSelect;
+export type InsertProductAsset = z.infer<typeof insertProductAssetSchema>;
+export type ProductDocument = typeof productDocuments.$inferSelect;
+export type InsertProductDocument = z.infer<typeof insertProductDocumentSchema>;

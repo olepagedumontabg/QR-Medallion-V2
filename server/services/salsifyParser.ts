@@ -1,0 +1,301 @@
+import type { InsertProduct, InsertProductAsset, InsertProductDocument } from "@shared/schema";
+
+interface SalsifyHeader {
+  version: string;
+  scope: string[];
+}
+
+interface SalsifyAttribute {
+  "salsify:id": string;
+  "salsify:name": string;
+  "salsify:data_type": string;
+  [key: string]: any;
+}
+
+interface SalsifyDigitalAsset {
+  "salsify:id": string;
+  "salsify:url": string;
+  "salsify:source_url"?: string;
+  "salsify:name": string;
+  [key: string]: any;
+}
+
+interface SalsifyProduct {
+  "salsify:id": string;
+  "salsify:parent_id"?: string;
+  "Product Name"?: string | { [locale: string]: string };
+  "Sellable Part Number"?: string;
+  [key: string]: any;
+}
+
+interface SalsifyExport {
+  header?: { version: string; scope: string[] };
+  attributes?: SalsifyAttribute[];
+  attribute_values?: any[];
+  digital_assets?: SalsifyDigitalAsset[];
+  products?: SalsifyProduct[];
+}
+
+interface ParsedProductData {
+  products: InsertProduct[];
+  assets: InsertProductAsset[];
+  documents: InsertProductDocument[];
+}
+
+const DOCUMENT_FIELDS = [
+  "Installation Guides",
+  "Warranty Documentation",
+  "Care Instructions",
+  "Specification Sheet",
+];
+
+const IMAGE_FIELDS = [
+  "Lifestyle Image",
+  "Crop Image",
+  "Alternative Image 01",
+  "Alternative Image 02",
+  "Alternative Image 03",
+];
+
+export class SalsifyParser {
+  private digitalAssetMap: Map<string, SalsifyDigitalAsset> = new Map();
+  private attributeMetadata: Map<string, SalsifyAttribute> = new Map();
+
+  parseSalsifyExport(jsonData: any[], brand: string): ParsedProductData {
+    const result: ParsedProductData = {
+      products: [],
+      assets: [],
+      documents: [],
+    };
+
+    for (const section of jsonData) {
+      if (section.header) {
+        continue;
+      }
+
+      if (section.attributes) {
+        this.buildAttributeMetadata(section.attributes);
+      }
+
+      if (section.digital_assets) {
+        this.buildDigitalAssetMap(section.digital_assets);
+      }
+
+      if (section.products) {
+        const parsed = this.parseProducts(section.products, brand);
+        result.products.push(...parsed.products);
+        result.assets.push(...parsed.assets);
+        result.documents.push(...parsed.documents);
+      }
+    }
+
+    return result;
+  }
+
+  private buildAttributeMetadata(attributes: SalsifyAttribute[]): void {
+    for (const attr of attributes) {
+      this.attributeMetadata.set(attr["salsify:id"], attr);
+    }
+  }
+
+  private buildDigitalAssetMap(assets: SalsifyDigitalAsset[]): void {
+    for (const asset of assets) {
+      this.digitalAssetMap.set(asset["salsify:id"], asset);
+    }
+  }
+
+  private parseProducts(products: SalsifyProduct[], brand: string): ParsedProductData {
+    const result: ParsedProductData = {
+      products: [],
+      assets: [],
+      documents: [],
+    };
+
+    const productMap = new Map<string, SalsifyProduct>();
+    for (const product of products) {
+      productMap.set(product["salsify:id"], product);
+    }
+
+    for (const product of products) {
+      const mergedData = this.mergeParentData(product, productMap);
+      const sku = this.extractSKU(mergedData);
+      
+      if (!sku) {
+        console.warn(`Product ${product["salsify:id"]} has no SKU, skipping`);
+        continue;
+      }
+
+      const productName = this.extractProductName(mergedData);
+      const { attributes, assets, documents } = this.extractFieldsAndAssets(
+        mergedData,
+        sku
+      );
+
+      result.products.push({
+        sku,
+        salsifyId: product["salsify:id"],
+        parentId: product["salsify:parent_id"] || null,
+        brand,
+        productName,
+        attributes,
+      });
+
+      result.assets.push(...assets);
+      result.documents.push(...documents);
+    }
+
+    return result;
+  }
+
+  private mergeParentData(
+    product: SalsifyProduct,
+    productMap: Map<string, SalsifyProduct>
+  ): SalsifyProduct {
+    if (!product["salsify:parent_id"]) {
+      return product;
+    }
+
+    const parent = productMap.get(product["salsify:parent_id"]);
+    if (!parent) {
+      return product;
+    }
+
+    return { ...parent, ...product };
+  }
+
+  private extractSKU(product: SalsifyProduct): string | null {
+    return product["Sellable Part Number"] || product["salsify:id"] || null;
+  }
+
+  private extractProductName(product: SalsifyProduct): string {
+    const nameField = product["Product Name"];
+    
+    if (typeof nameField === "string") {
+      return nameField;
+    }
+    
+    if (typeof nameField === "object" && nameField !== null) {
+      return nameField["en-US"] || Object.values(nameField)[0] || "Unknown Product";
+    }
+    
+    return "Unknown Product";
+  }
+
+  private extractFieldsAndAssets(
+    product: SalsifyProduct,
+    sku: string
+  ): {
+    attributes: Record<string, any>;
+    assets: InsertProductAsset[];
+    documents: InsertProductDocument[];
+  } {
+    const attributes: Record<string, any> = {};
+    const assets: InsertProductAsset[] = [];
+    const documents: InsertProductDocument[] = [];
+
+    for (const [key, value] of Object.entries(product)) {
+      if (key.startsWith("salsify:")) {
+        continue;
+      }
+
+      if (this.isAssetField(key)) {
+        const assetData = this.resolveAssetReference(value, key);
+        if (assetData) {
+          assets.push({
+            id: `${sku}-${key}-${Date.now()}`,
+            sku,
+            assetType: key,
+            assetName: assetData.name,
+            url: assetData.url,
+            sourceUrl: assetData.sourceUrl || null,
+            salsifyId: assetData.salsifyId || null,
+          });
+        }
+      } else if (this.isDocumentField(key)) {
+        const docData = this.resolveAssetReference(value, key);
+        if (docData) {
+          documents.push({
+            id: `${sku}-${key}-${Date.now()}`,
+            sku,
+            documentType: key,
+            documentName: docData.name,
+            url: docData.url,
+            sourceUrl: docData.sourceUrl || null,
+            salsifyId: docData.salsifyId || null,
+          });
+        }
+      } else {
+        const normalizedValue = this.normalizeValue(value);
+        if (normalizedValue !== null && normalizedValue !== undefined) {
+          attributes[key] = normalizedValue;
+        }
+      }
+    }
+
+    return { attributes, assets, documents };
+  }
+
+  private isAssetField(fieldName: string): boolean {
+    return IMAGE_FIELDS.includes(fieldName);
+  }
+
+  private isDocumentField(fieldName: string): boolean {
+    return DOCUMENT_FIELDS.includes(fieldName);
+  }
+
+  private resolveAssetReference(
+    value: any,
+    fieldName: string
+  ): { name: string; url: string; sourceUrl?: string; salsifyId?: string } | null {
+    if (!value) return null;
+
+    let assetId: string | null = null;
+
+    if (typeof value === "string") {
+      assetId = value;
+    } else if (typeof value === "object" && value["en-US"]) {
+      assetId = value["en-US"];
+    }
+
+    if (!assetId) return null;
+
+    const asset = this.digitalAssetMap.get(assetId);
+    if (!asset) {
+      console.warn(`Asset ${assetId} not found in digital_assets map`);
+      return null;
+    }
+
+    return {
+      name: asset["salsify:name"],
+      url: asset["salsify:url"],
+      sourceUrl: asset["salsify:source_url"],
+      salsifyId: asset["salsify:id"],
+    };
+  }
+
+  private normalizeValue(value: any): any {
+    if (value === null || value === undefined) {
+      return null;
+    }
+
+    if (typeof value === "object" && value["en-US"] !== undefined) {
+      return value["en-US"];
+    }
+
+    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+      return value;
+    }
+
+    return value;
+  }
+}
+
+export function parseSalsifyWebhook(payload: any, brand: string): ParsedProductData {
+  const parser = new SalsifyParser();
+  
+  if (Array.isArray(payload)) {
+    return parser.parseSalsifyExport(payload, brand);
+  }
+  
+  throw new Error("Invalid Salsify payload format. Expected array with header, attributes, digital_assets, and products sections.");
+}

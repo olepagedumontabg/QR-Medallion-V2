@@ -26,6 +26,7 @@ interface ProductData {
   images: string[];
   description: string;
   specifications: Array<{ label: string; value: string }>;
+  sectionedSpecifications: Record<string, Array<{ label: string; value: string }>>;
   features: string[];
   guides: Array<{ name: string; type: string; size: string }>;
   specSheets: Array<{ name: string; type: string; size: string }>;
@@ -35,6 +36,14 @@ interface ProductDetailProps {
   product: ProductData;
   onNewSearch?: () => void;
 }
+
+const sectionIcons: Record<string, typeof Tag> = {
+  "Product Specifications": Tag,
+  "Warranty Information": Shield,
+  "Technical Information": FileText,
+  "Installation & Care": Wrench,
+  "Additional Information": Info,
+};
 
 export default function ProductDetail({ product }: ProductDetailProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);

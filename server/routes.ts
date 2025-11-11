@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { lookupProductBySerial } from "./services/productApi";
 import { importFromFtp, importFromCsvString, type FtpConfig } from "./services/ftpImport";
+import { parseSalsifyWebhook } from "./services/salsifyParser";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -104,6 +105,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       console.error("Error importing CSV:", error);
       res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // Salsify webhook endpoint for product data imports
+  app.post("/api/webhooks/salsify-import", async (req, res) => {
+    try {
+      const webhookSecret = process.env.WEBHOOK_SECRET;
+      
+      if (!webhookSecret) {
+        console.error("WEBHOOK_SECRET environment variable not set");
+        return res.status(500).json({ error: "Webhook not configured" });
+      }
+
+      const providedSecret = req.headers["x-webhook-secret"];
+      
+      if (providedSecret !== webhookSecret) {
+        console.warn("Invalid webhook secret provided");
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const bodySchema = z.object({
+        brand: z.string(),
+        data: z.any(),
+      });
+
+      const { brand, data } = bodySchema.parse(req.body);
+
+      console.log(`Starting Salsify import for brand: ${brand}`);
+      const startTime = Date.now();
+
+      const parsedData = parseSalsifyWebhook(data, brand);
+
+      await storage.importProductData(parsedData);
+
+      const duration = Date.now() - startTime;
+
+      console.log(`Salsify import completed in ${duration}ms:`, {
+        brand,
+        productsImported: parsedData.products.length,
+        assetsImported: parsedData.assets.length,
+        documentsImported: parsedData.documents.length,
+      });
+
+      res.json({
+        success: true,
+        imported: {
+          products: parsedData.products.length,
+          assets: parsedData.assets.length,
+          documents: parsedData.documents.length,
+        },
+        duration_ms: duration,
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        console.error("Invalid webhook payload:", error.errors);
+        return res.status(400).json({ error: "Invalid request data", details: error.errors });
+      }
+      console.error("Error processing Salsify webhook:", error);
+      res.status(500).json({ 
+        error: "Internal server error",
+        message: error instanceof Error ? error.message : "Unknown error"
+      });
     }
   });
 

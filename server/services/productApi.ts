@@ -1,5 +1,6 @@
 import { storage } from "../storage";
 import { getBrandInfo, type BrandInfo } from "../config/brands";
+import { fieldMapping, assetFields, documentFields } from "../config/fieldMapping";
 
 // Product data structure matching frontend expectations
 export interface ProductData {
@@ -12,18 +13,90 @@ export interface ProductData {
   images: string[];
   description: string;
   specifications: Array<{ label: string; value: string }>;
+  sectionedSpecifications: Record<string, Array<{ label: string; value: string }>>;
   features: string[];
   guides: Array<{ name: string; type: string; size: string }>;
   specSheets: Array<{ name: string; type: string; size: string }>;
 }
 
-// Cache TTL in milliseconds (24 hours)
-const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+/**
+ * Transform database product data into frontend ProductData format
+ */
+function transformProductData(
+  productRecord: any,
+  assets: any[],
+  documents: any[],
+  brand: string
+): ProductData {
+  const attributes = productRecord.attributes || {};
+  const brandInfo = getBrandInfo(brand);
+
+  const specifications: Array<{ label: string; value: string }> = [];
+  const sectionedSpecifications: Record<string, Array<{ label: string; value: string }>> = {};
+  
+  for (const [sectionName, fieldNames] of Object.entries(fieldMapping)) {
+    const sectionSpecs: Array<{ label: string; value: string }> = [];
+    
+    for (const fieldName of fieldNames) {
+      if (attributes[fieldName] !== undefined && attributes[fieldName] !== null) {
+        const value = attributes[fieldName];
+        if (typeof value === 'string' || typeof value === 'number') {
+          const spec = {
+            label: fieldName,
+            value: String(value),
+          };
+          specifications.push(spec);
+          sectionSpecs.push(spec);
+        }
+      }
+    }
+    
+    if (sectionSpecs.length > 0) {
+      sectionedSpecifications[sectionName] = sectionSpecs;
+    }
+  }
+
+  const images = assets
+    .filter((asset) => assetFields.includes(asset.assetType))
+    .map((asset) => asset.sourceUrl || asset.url);
+
+  const guides = documents
+    .filter((doc) => doc.documentType === 'Installation Guides')
+    .map((doc) => ({
+      name: doc.documentName,
+      type: 'PDF',
+      size: 'N/A',
+    }));
+
+  const specSheets = documents
+    .filter((doc) => !['Installation Guides'].includes(doc.documentType))
+    .map((doc) => ({
+      name: doc.documentName,
+      type: 'PDF',
+      size: 'N/A',
+    }));
+
+  return {
+    id: '',
+    name: productRecord.productName,
+    sku: productRecord.sku,
+    brand,
+    brandInfo,
+    price: attributes['Price'] || undefined,
+    images,
+    description: attributes['Description'] || `${productRecord.productName} - High-quality product from ${brand}`,
+    specifications,
+    sectionedSpecifications,
+    features: attributes['Features'] ? (Array.isArray(attributes['Features']) ? attributes['Features'] : []) : [],
+    guides,
+    specSheets,
+  };
+}
 
 /**
  * Fetch product details from external API by SKU
- * In production, this would call the actual external API
- * For now, using mock data that matches the frontend structure
+ * DEPRECATED: Now replaced with database lookup
+ * Keeping for backward compatibility during migration
  */
 async function fetchProductFromExternalApi(sku: string, brand: string): Promise<ProductData | null> {
   // TODO: Replace with actual external API call
@@ -194,31 +267,19 @@ async function fetchProductFromExternalApi(sku: string, brand: string): Promise<
 }
 
 /**
- * Get product details with caching
+ * Get product details from database
  */
 export async function getProductDetails(sku: string, brand: string): Promise<ProductData | null> {
-  // Check cache first
-  const cached = await storage.getCachedProduct(sku);
-  if (cached) {
-    console.log(`Cache hit for SKU: ${sku}`);
-    return cached.productData as ProductData;
+  console.log(`Fetching product from database for SKU: ${sku}`);
+  
+  const { product, assets, documents } = await storage.getProductWithAssets(sku);
+  
+  if (!product) {
+    console.log(`Product not found in database for SKU: ${sku}`);
+    return null;
   }
 
-  console.log(`Cache miss for SKU: ${sku}, fetching from external API`);
-  
-  // Fetch from external API
-  const productData = await fetchProductFromExternalApi(sku, brand);
-  if (!productData) return null;
-
-  // Cache the result
-  const expiresAt = new Date(Date.now() + CACHE_TTL_MS);
-  await storage.setCachedProduct({
-    sku,
-    productData: productData as any,
-    expiresAt,
-  });
-
-  return productData;
+  return transformProductData(product, assets, documents, brand);
 }
 
 /**
