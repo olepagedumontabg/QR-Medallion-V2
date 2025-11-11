@@ -9,11 +9,11 @@ export const fieldMapping: FieldMapping = {
     "Product Length (in.)",
     "Product Width (in.)",
     "Product Height (in.)",
-  ],
-  "Technical Information": [
     "Bottom Bathing Well Length (in.)",
     "Bottom Bathing Well Width (in.)",
     "Deck Width (in.)",
+  ],
+  "Technical Information": [
   ],
   "Installation & Care": [
   ],
