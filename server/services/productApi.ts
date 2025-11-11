@@ -15,8 +15,8 @@ export interface ProductData {
   specifications: Array<{ label: string; value: string }>;
   sectionedSpecifications: Record<string, Array<{ label: string; value: string }>>;
   features: string[];
-  guides: Array<{ name: string; type: string; size: string }>;
-  specSheets: Array<{ name: string; type: string; size: string }>;
+  guides: Array<{ name: string; type: string; size: string; url: string }>;
+  specSheets: Array<{ name: string; type: string; size: string; url: string }>;
 }
 
 /**
@@ -71,6 +71,7 @@ function transformProductData(
       name: doc.documentName,
       type: 'PDF',
       size: 'N/A',
+      url: doc.sourceUrl || doc.url,
     }));
 
   const specSheets = documents
@@ -79,6 +80,7 @@ function transformProductData(
       name: doc.documentName,
       type: 'PDF',
       size: 'N/A',
+      url: doc.sourceUrl || doc.url,
     }));
 
   return {
@@ -129,13 +131,13 @@ async function fetchProductFromExternalApi(sku: string, brand: string): Promise<
         { label: 'Height', value: '72 inches' }
       ],
       guides: [
-        { name: 'Installation Manual', type: 'PDF', size: '2.8 MB' },
-        { name: 'Measurement Guide', type: 'PDF', size: '1.5 MB' },
-        { name: 'Care & Maintenance', type: 'PDF', size: '900 KB' }
+        { name: 'Installation Manual', type: 'PDF', size: '2.8 MB', url: '#' },
+        { name: 'Measurement Guide', type: 'PDF', size: '1.5 MB', url: '#' },
+        { name: 'Care & Maintenance', type: 'PDF', size: '900 KB', url: '#' }
       ],
       specSheets: [
-        { name: 'Technical Specifications', type: 'PDF', size: '1.1 MB' },
-        { name: 'Warranty Information', type: 'PDF', size: '650 KB' }
+        { name: 'Technical Specifications', type: 'PDF', size: '1.1 MB', url: '#' },
+        { name: 'Warranty Information', type: 'PDF', size: '650 KB', url: '#' }
       ],
       features: [
         '6mm Tempered Safety Glass',
@@ -165,13 +167,13 @@ async function fetchProductFromExternalApi(sku: string, brand: string): Promise<
         { label: 'Power', value: 'Wired or Battery' }
       ],
       guides: [
-        { name: 'Installation Guide', type: 'PDF', size: '3.2 MB' },
-        { name: 'Mobile App Setup', type: 'PDF', size: '2.1 MB' },
-        { name: 'Network Configuration', type: 'PDF', size: '1.5 MB' }
+        { name: 'Installation Guide', type: 'PDF', size: '3.2 MB', url: '#' },
+        { name: 'Mobile App Setup', type: 'PDF', size: '2.1 MB', url: '#' },
+        { name: 'Network Configuration', type: 'PDF', size: '1.5 MB', url: '#' }
       ],
       specSheets: [
-        { name: 'Technical Specifications', type: 'PDF', size: '1.1 MB' },
-        { name: 'Privacy & Security', type: 'PDF', size: '950 KB' }
+        { name: 'Technical Specifications', type: 'PDF', size: '1.1 MB', url: '#' },
+        { name: 'Privacy & Security', type: 'PDF', size: '950 KB', url: '#' }
       ],
       features: [
         'Person Detection',
@@ -201,13 +203,13 @@ async function fetchProductFromExternalApi(sku: string, brand: string): Promise<
         { label: 'Warranty', value: 'Limited Lifetime' }
       ],
       guides: [
-        { name: 'Installation Instructions', type: 'PDF', size: '2.3 MB' },
-        { name: 'Care & Maintenance', type: 'PDF', size: '1.1 MB' },
-        { name: 'Rough-In Guide', type: 'PDF', size: '850 KB' }
+        { name: 'Installation Instructions', type: 'PDF', size: '2.3 MB', url: '#' },
+        { name: 'Care & Maintenance', type: 'PDF', size: '1.1 MB', url: '#' },
+        { name: 'Rough-In Guide', type: 'PDF', size: '850 KB', url: '#' }
       ],
       specSheets: [
-        { name: 'Technical Specifications', type: 'PDF', size: '1.2 MB' },
-        { name: 'Warranty Information', type: 'PDF', size: '780 KB' }
+        { name: 'Technical Specifications', type: 'PDF', size: '1.2 MB', url: '#' },
+        { name: 'Warranty Information', type: 'PDF', size: '780 KB', url: '#' }
       ],
       features: [
         'High-Gloss Acrylic Finish',
@@ -237,13 +239,13 @@ async function fetchProductFromExternalApi(sku: string, brand: string): Promise<
         { label: 'Warranty', value: 'Limited Lifetime' }
       ],
       guides: [
-        { name: 'Installation Manual', type: 'PDF', size: '4.1 MB' },
-        { name: 'Care & Cleaning Guide', type: 'PDF', size: '1.3 MB' },
-        { name: 'Assembly Instructions', type: 'PDF', size: '2.7 MB' }
+        { name: 'Installation Manual', type: 'PDF', size: '4.1 MB', url: '#' },
+        { name: 'Care & Cleaning Guide', type: 'PDF', size: '1.3 MB', url: '#' },
+        { name: 'Assembly Instructions', type: 'PDF', size: '2.7 MB', url: '#' }
       ],
       specSheets: [
-        { name: 'Technical Specifications', type: 'PDF', size: '1.4 MB' },
-        { name: 'Warranty Information', type: 'PDF', size: '890 KB' }
+        { name: 'Technical Specifications', type: 'PDF', size: '1.4 MB', url: '#' },
+        { name: 'Warranty Information', type: 'PDF', size: '890 KB', url: '#' }
       ],
       features: [
         'Frameless Design',

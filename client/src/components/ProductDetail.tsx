@@ -28,8 +28,8 @@ interface ProductData {
   specifications: Array<{ label: string; value: string }>;
   sectionedSpecifications: Record<string, Array<{ label: string; value: string }>>;
   features: string[];
-  guides: Array<{ name: string; type: string; size: string }>;
-  specSheets: Array<{ name: string; type: string; size: string }>;
+  guides: Array<{ name: string; type: string; size: string; url: string }>;
+  specSheets: Array<{ name: string; type: string; size: string; url: string }>;
 }
 
 interface ProductDetailProps {
@@ -228,21 +228,24 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                 <AccordionContent>
                   <div className="space-y-2 pt-2">
                     {product.guides.map((file, index) => (
-                      <div
+                      <a
                         key={index}
-                        className="flex items-center justify-between p-3 bg-muted/50 rounded-md hover-elevate"
+                        href={file.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between p-3 bg-muted/50 rounded-md hover-elevate active-elevate-2 block"
                         data-testid={`document-file-${index}`}
                       >
                         <span className="text-sm">{file.name}</span>
                         <span className="text-xs text-muted-foreground">{file.type}</span>
-                      </div>
+                      </a>
                     ))}
                   </div>
                 </AccordionContent>
               </AccordionItem>
             )}
 
-            {/* Additional Information - includes product page link */}
+            {/* Additional Information - brand website link only */}
             <AccordionItem value="additional" data-testid="accordion-additional">
               <AccordionTrigger className="hover:no-underline">
                 <div className="flex items-center gap-3">
@@ -251,28 +254,16 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                 </div>
               </AccordionTrigger>
               <AccordionContent>
-                <div className="space-y-3 pt-2 text-sm">
-                  <p className="text-muted-foreground">{product.description}</p>
-                  
-                  {/* Product Page Link - will be populated from Salsify field */}
-                  <div className="pt-2">
-                    <a
-                      href="https://www.dreamline.com/products/bathtubs"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary underline hover-elevate p-2 -m-2 rounded-md inline-block"
-                      data-testid="link-product-page"
-                    >
-                      View product on {product.brand} website
-                    </a>
-                  </div>
-
-                  {product.price && (
-                    <div className="pt-2">
-                      <span className="text-muted-foreground">Price: </span>
-                      <span className="text-lg font-semibold text-primary">{product.price}</span>
-                    </div>
-                  )}
+                <div className="pt-2">
+                  <a
+                    href="https://www.dreamline.com/products/bathtubs"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary underline hover-elevate p-2 -m-2 rounded-md inline-block"
+                    data-testid="link-product-page"
+                  >
+                    View product on {product.brand} website
+                  </a>
                 </div>
               </AccordionContent>
             </AccordionItem>
