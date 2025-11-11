@@ -118,7 +118,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ error: "Webhook not configured" });
       }
 
-      const providedSecret = req.headers["x-webhook-secret"];
+      const providedSecret = req.query.key as string;
       
       if (providedSecret !== webhookSecret) {
         console.warn("Invalid webhook secret provided");

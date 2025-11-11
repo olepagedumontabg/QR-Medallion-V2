@@ -96,10 +96,10 @@ Configure Salsify to send nightly product exports to your application.
 ### Webhook Endpoint URL
 
 ```
-https://your-replit-app.replit.app/api/webhooks/salsify-import
+https://your-replit-app.replit.app/api/webhooks/salsify-import?key=YOUR_WEBHOOK_SECRET
 ```
 
-Replace `your-replit-app` with your actual Replit app domain.
+Replace `your-replit-app` with your actual Replit app domain, and `YOUR_WEBHOOK_SECRET` with the actual secret value from your Replit Secrets.
 
 ### Webhook Settings
 
@@ -108,11 +108,10 @@ Configure these settings in Salsify:
 | Setting | Value |
 |---------|-------|
 | **Method** | POST |
-| **URL** | `https://your-replit-app.replit.app/api/webhooks/salsify-import` |
-| **Authentication** | Custom Header |
-| **Header Name** | `X-Webhook-Secret` |
-| **Header Value** | (The value from your Replit `WEBHOOK_SECRET`) |
+| **URL** | `https://your-replit-app.replit.app/api/webhooks/salsify-import?key=YOUR_SECRET_HERE` |
 | **Content Type** | `application/json` |
+
+**Note**: Replace `YOUR_SECRET_HERE` with the actual value from your Replit `WEBHOOK_SECRET`.
 
 ### Webhook Payload Format
 
@@ -227,9 +226,8 @@ Use the provided test JSON file to verify the import works:
 
 ```bash
 # From your terminal/command line:
-curl -X POST https://your-replit-app.replit.app/api/webhooks/salsify-import \
+curl -X POST "https://your-replit-app.replit.app/api/webhooks/salsify-import?key=your-secret-here" \
   -H "Content-Type: application/json" \
-  -H "X-Webhook-Secret: your-secret-here" \
   -d @attached_assets/JSON\ Example\ Nevia_1762882035733.json
 ```
 
@@ -300,12 +298,12 @@ You should see:
 
 ### Webhook Returns 401 Unauthorized
 
-**Cause**: Webhook secret mismatch or missing header
+**Cause**: Webhook secret mismatch or missing query parameter
 
 **Solution**:
 - Verify `WEBHOOK_SECRET` is set in Replit Secrets
-- Confirm Salsify is sending the `X-Webhook-Secret` header
-- Check that the header value exactly matches the Replit secret
+- Confirm the webhook URL includes `?key=YOUR_SECRET` at the end
+- Check that the key value exactly matches the Replit secret (URL-encode special characters if needed)
 
 ### Webhook Returns 400 Bad Request
 
