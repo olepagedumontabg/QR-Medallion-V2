@@ -232,8 +232,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                       <a
                         key={index}
                         href={file.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        download
                         className="flex items-center justify-between p-3 bg-muted/50 rounded-md hover-elevate active-elevate-2 block"
                         data-testid={`document-file-${index}`}
                       >
