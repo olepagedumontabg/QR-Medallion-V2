@@ -18,7 +18,7 @@ export const brandConfig: Record<string, BrandInfo> = {
   },
   Maax: {
     name: "Maax",
-    logo: "https://res.cloudinary.com/american-bath-group/image/upload/v1622044910/websites-product-info-and-content/maax/content/common/logo/maax-us-logo.svg",
+    logo: "https://res.cloudinary.com/american-bath-group/image/upload/v1626460162/abg-graphics/logos/maax/maax-logo/png/maax-corporate-white.png",
     phone: "1-877-438-6229",
     email: "support@maax.com",
     headerColor: "#000000",
