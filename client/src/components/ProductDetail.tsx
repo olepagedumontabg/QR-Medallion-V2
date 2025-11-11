@@ -185,28 +185,36 @@ export default function ProductDetail({ product }: ProductDetailProps) {
 
           {/* Accordion Menu */}
           <Accordion type="single" collapsible className="w-full pb-8">
-            <AccordionItem value="specifications" data-testid="accordion-specifications">
-              <AccordionTrigger className="hover:no-underline">
-                <div className="flex items-center gap-3">
-                  <Tag className="h-5 w-5" />
-                  <span>Product Specifications</span>
-                </div>
-              </AccordionTrigger>
-              <AccordionContent>
-                <div className="space-y-3 pt-2">
-                  {product.specifications.map((spec, index) => (
-                    <div
-                      key={index}
-                      className="grid grid-cols-2 gap-4 text-sm"
-                      data-testid={`spec-row-${index}`}
-                    >
-                      <div className="text-muted-foreground">{spec.label}:</div>
-                      <div className="text-right">{spec.value}</div>
+            {/* Dynamically render sections from sectionedSpecifications */}
+            {Object.entries(product.sectionedSpecifications).map(([sectionName, specs]) => {
+              const Icon = sectionIcons[sectionName] || Tag;
+              const sectionId = sectionName.toLowerCase().replace(/\s+/g, '-');
+              
+              return (
+                <AccordionItem key={sectionName} value={sectionId} data-testid={`accordion-${sectionId}`}>
+                  <AccordionTrigger className="hover:no-underline">
+                    <div className="flex items-center gap-3">
+                      <Icon className="h-5 w-5" />
+                      <span>{sectionName}</span>
                     </div>
-                  ))}
-                </div>
-              </AccordionContent>
-            </AccordionItem>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <div className="space-y-3 pt-2">
+                      {specs.map((spec, index) => (
+                        <div
+                          key={index}
+                          className="grid grid-cols-2 gap-4 text-sm"
+                          data-testid={`spec-row-${sectionId}-${index}`}
+                        >
+                          <div className="text-muted-foreground">{spec.label}:</div>
+                          <div className="text-right">{spec.value}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              );
+            })}
 
             <AccordionItem value="warranty" data-testid="accordion-warranty">
               <AccordionTrigger className="hover:no-underline">
