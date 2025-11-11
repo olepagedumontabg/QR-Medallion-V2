@@ -58,6 +58,11 @@ function transformProductData(
 
   const images = assets
     .filter((asset) => assetFields.includes(asset.assetType))
+    .sort((a, b) => {
+      const indexA = assetFields.indexOf(a.assetType);
+      const indexB = assetFields.indexOf(b.assetType);
+      return indexA - indexB;
+    })
     .map((asset) => asset.sourceUrl || asset.url);
 
   const guides = documents
