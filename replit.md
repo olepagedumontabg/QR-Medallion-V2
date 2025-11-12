@@ -127,6 +127,8 @@ Preferred communication style: Simple, everyday language.
 **Product Display Sections**
 - Product Specifications: Organized by field mapping configuration into accordion sections
 - Documents: Single unified section displaying all documents from product_documents table (Installation Guides, Technical Drawings, Specification Sheets, etc.)
+  - Supports multiple documents of the same type (e.g., multiple Technical Drawings per product)
+  - Each document displays as a separate downloadable link
 - Maintenance and Care: Brand-specific maintenance webpage links configured in brands.ts
 - Additional Information: Link to product page on brand website
 
@@ -134,3 +136,5 @@ Preferred communication style: Simple, everyday language.
 - No external product API - all data sourced from PostgreSQL database
 - Product data imported via Salsify webhooks or FTP CSV imports
 - Service layer (productApi.ts) fetches from database only
+- Salsify parser supports arrays for document fields (Technical Drawing, Installation Guides, etc.)
+- Multiple documents of the same type are all imported and displayed

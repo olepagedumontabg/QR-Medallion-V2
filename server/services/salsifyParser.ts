@@ -205,10 +205,10 @@ export class SalsifyParser {
           });
         }
       } else if (this.isDocumentField(key)) {
-        const docData = this.resolveAssetReference(value, key);
-        if (docData) {
+        const docDataArray = this.resolveAssetReferences(value, key);
+        for (const docData of docDataArray) {
           documents.push({
-            id: `${sku}-${key}-${Date.now()}`,
+            id: `${sku}-${key}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
             sku,
             documentType: key,
             documentName: docData.name,
@@ -236,34 +236,55 @@ export class SalsifyParser {
     return documentFields.includes(fieldName);
   }
 
+  private resolveAssetReferences(
+    value: any,
+    fieldName: string
+  ): Array<{ name: string; url: string; sourceUrl?: string; salsifyId?: string }> {
+    if (!value) return [];
+
+    let assetIds: string[] = [];
+
+    if (typeof value === "string") {
+      assetIds = [value];
+    } else if (Array.isArray(value)) {
+      assetIds = value;
+    } else if (typeof value === "object" && value["en-US"]) {
+      const localized = value["en-US"];
+      if (typeof localized === "string") {
+        assetIds = [localized];
+      } else if (Array.isArray(localized)) {
+        assetIds = localized;
+      }
+    }
+
+    const results: Array<{ name: string; url: string; sourceUrl?: string; salsifyId?: string }> = [];
+
+    for (const assetId of assetIds) {
+      if (!assetId) continue;
+      
+      const asset = this.digitalAssetMap.get(assetId);
+      if (!asset) {
+        console.warn(`Asset ${assetId} not found in digital_assets map`);
+        continue;
+      }
+
+      results.push({
+        name: asset["salsify:name"],
+        url: asset["salsify:url"],
+        sourceUrl: asset["salsify:source_url"],
+        salsifyId: asset["salsify:id"],
+      });
+    }
+
+    return results;
+  }
+
   private resolveAssetReference(
     value: any,
     fieldName: string
   ): { name: string; url: string; sourceUrl?: string; salsifyId?: string } | null {
-    if (!value) return null;
-
-    let assetId: string | null = null;
-
-    if (typeof value === "string") {
-      assetId = value;
-    } else if (typeof value === "object" && value["en-US"]) {
-      assetId = value["en-US"];
-    }
-
-    if (!assetId) return null;
-
-    const asset = this.digitalAssetMap.get(assetId);
-    if (!asset) {
-      console.warn(`Asset ${assetId} not found in digital_assets map`);
-      return null;
-    }
-
-    return {
-      name: asset["salsify:name"],
-      url: asset["salsify:url"],
-      sourceUrl: asset["salsify:source_url"],
-      salsifyId: asset["salsify:id"],
-    };
+    const results = this.resolveAssetReferences(value, fieldName);
+    return results.length > 0 ? results[0] : null;
   }
 
   private normalizeValue(value: any): any {
