@@ -9,6 +9,7 @@ export interface ProductData {
   sku: string;
   brand: string;
   brandInfo: BrandInfo | null;
+  brandWebsiteUrl?: string | null;
   price?: string;
   images: string[];
   description: string;
@@ -90,6 +91,7 @@ function transformProductData(
     sku: productRecord.sku,
     brand,
     brandInfo,
+    brandWebsiteUrl: attributes['Brand Website URL'] || null,
     price: attributes['Price'] || undefined,
     images,
     description: attributes['Description'] || `${productRecord.productName} - High-quality product from ${brand}`,
