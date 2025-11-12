@@ -22,7 +22,7 @@ export const brandConfig: Record<string, BrandInfo> = {
     phone: "1-877-438-6229",
     email: "support@maax.com",
     headerColor: "#000000",
-    maintenanceUrl: "https://www.maax.com/us_en/care-and-maintenance"
+    maintenanceUrl: "https://maax.com/services/product-maintenance"
   },
   DreamLine: {
     name: "Dreamline",
@@ -30,15 +30,7 @@ export const brandConfig: Record<string, BrandInfo> = {
     phone: "1-866-731-8378",
     email: "support@dreamline.com",
     headerColor: "#2c3e50",
-    maintenanceUrl: "https://www.dreamline.com/care-and-maintenance"
-  },
-  SecureVision: {
-    name: "SecureVision",
-    logo: "https://via.placeholder.com/150x40/000000/FFFFFF?text=SecureVision",
-    phone: "1-800-555-0123",
-    email: "support@securevision.com",
-    headerColor: "#1e3a8a",
-    maintenanceUrl: "https://www.securevision.com/support/maintenance"
+    maintenanceUrl: "https://dreamline.com/product-maintenance"
   }
 };
 
