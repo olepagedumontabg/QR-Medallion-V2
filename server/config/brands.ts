@@ -14,7 +14,7 @@ export const brandConfig: Record<string, BrandInfo> = {
     phone: "1-866-463-7886",
     email: "info@produitsneptune.com",
     headerColor: "#C9DE31",
-    maintenanceUrl: "https://produitsneptune.com/en/care-and-maintenance"
+    maintenanceUrl: "https://produitsneptune.com/services/product-maintenance"
   },
   Maax: {
     name: "Maax",
