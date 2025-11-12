@@ -8,8 +8,14 @@ export const serialMappings = pgTable("serial_mappings", {
   serialNumber: varchar("serial_number", { length: 255 }).notNull(),
   sku: varchar("sku", { length: 255 }).notNull(),
   brand: varchar("brand", { length: 255 }).notNull(),
+  dateScanned: timestamp("date_scanned", { withTimezone: true }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => ({
+  uniqueMapping: {
+    name: "unique_serial_mapping",
+    columns: [table.serialNumber, table.sku, table.brand, table.dateScanned],
+  },
+}));
 
 export const apiCache = pgTable("api_cache", {
   sku: varchar("sku", { length: 255 }).primaryKey(),

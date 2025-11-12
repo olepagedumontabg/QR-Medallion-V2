@@ -19,10 +19,46 @@ export interface ImportResult {
 }
 
 /**
- * Parse CSV line into serial mapping
- * Expected format: serial_number,sku,brand
+ * Parse date string in various formats to UTC timestamp
+ * Supports: YYYY/MM/DD, YYYY-MM-DD, MM/DD/YYYY
  */
-function parseCsvLine(line: string, lineNumber: number): InsertSerialMapping | null {
+function parseDate(dateStr: string): Date | null {
+  if (!dateStr || !dateStr.trim()) return null;
+  
+  const trimmed = dateStr.trim();
+  
+  // Try YYYY/MM/DD or YYYY-MM-DD format
+  const isoMatch = trimmed.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (isoMatch) {
+    const [, year, month, day] = isoMatch;
+    return new Date(Date.UTC(parseInt(year), parseInt(month) - 1, parseInt(day)));
+  }
+  
+  // Try MM/DD/YYYY format
+  const usMatch = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (usMatch) {
+    const [, month, day, year] = usMatch;
+    return new Date(Date.UTC(parseInt(year), parseInt(month) - 1, parseInt(day)));
+  }
+  
+  // Try standard Date parsing as fallback
+  const parsed = new Date(trimmed);
+  if (!isNaN(parsed.getTime())) {
+    return parsed;
+  }
+  
+  return null;
+}
+
+/**
+ * Parse CSV line into serial mapping
+ * Expected format with header: Brand,SKU,Serial Number,Date Scanned
+ */
+function parseCsvLine(
+  line: string, 
+  lineNumber: number, 
+  headers: string[] | null
+): InsertSerialMapping | null {
   const trimmed = line.trim();
   if (!trimmed || trimmed.startsWith('#')) {
     return null; // Skip empty lines and comments
@@ -30,8 +66,37 @@ function parseCsvLine(line: string, lineNumber: number): InsertSerialMapping | n
 
   const parts = trimmed.split(',').map(p => p.trim());
   
+  // If we have headers, use them to map columns
+  if (headers) {
+    const brandIdx = headers.findIndex(h => h.toLowerCase().includes('brand'));
+    const skuIdx = headers.findIndex(h => h.toLowerCase().includes('sku'));
+    const serialIdx = headers.findIndex(h => h.toLowerCase().includes('serial'));
+    const dateIdx = headers.findIndex(h => h.toLowerCase().includes('date'));
+    
+    if (brandIdx === -1 || skuIdx === -1 || serialIdx === -1) {
+      throw new Error(`Line ${lineNumber}: Missing required columns (Brand, SKU, Serial Number)`);
+    }
+    
+    const brand = parts[brandIdx];
+    const sku = parts[skuIdx];
+    const serialNumber = parts[serialIdx];
+    const dateScanned = dateIdx !== -1 ? parseDate(parts[dateIdx]) : null;
+    
+    if (!brand || !sku || !serialNumber) {
+      throw new Error(`Line ${lineNumber}: Missing required field values`);
+    }
+    
+    return {
+      brand,
+      sku,
+      serialNumber,
+      dateScanned,
+    };
+  }
+  
+  // Legacy format: serial_number,sku,brand (no headers)
   if (parts.length < 3) {
-    throw new Error(`Line ${lineNumber}: Invalid format. Expected: serial_number,sku,brand`);
+    throw new Error(`Line ${lineNumber}: Invalid format. Expected: serial_number,sku,brand or header row`);
   }
 
   const [serialNumber, sku, brand] = parts;
@@ -44,20 +109,38 @@ function parseCsvLine(line: string, lineNumber: number): InsertSerialMapping | n
     serialNumber,
     sku,
     brand,
+    dateScanned: null,
   };
 }
 
 /**
  * Parse CSV content into serial mappings
+ * Supports both header-based and legacy formats
  */
 function parseCsvContent(content: string): InsertSerialMapping[] {
-  const lines = content.split('\n');
+  const lines = content.split('\n').map(l => l.trim()).filter(l => l.length > 0);
   const mappings: InsertSerialMapping[] = [];
   const errors: string[] = [];
+  
+  if (lines.length === 0) {
+    return mappings;
+  }
+  
+  // Check if first line is a header (contains "Brand", "SKU", "Serial")
+  const firstLine = lines[0];
+  const isHeaderRow = /brand|sku|serial/i.test(firstLine);
+  
+  let headers: string[] | null = null;
+  let startIndex = 0;
+  
+  if (isHeaderRow) {
+    headers = firstLine.split(',').map(h => h.trim());
+    startIndex = 1; // Skip header row
+  }
 
-  for (let i = 0; i < lines.length; i++) {
+  for (let i = startIndex; i < lines.length; i++) {
     try {
-      const mapping = parseCsvLine(lines[i], i + 1);
+      const mapping = parseCsvLine(lines[i], i + 1, headers);
       if (mapping) {
         mappings.push(mapping);
       }
@@ -69,8 +152,24 @@ function parseCsvContent(content: string): InsertSerialMapping[] {
   if (errors.length > 0) {
     throw new Error(`CSV parsing errors:\n${errors.join('\n')}`);
   }
+  
+  // Deduplicate exact matches before import
+  const seen = new Set<string>();
+  const dedupedMappings: InsertSerialMapping[] = [];
+  
+  for (const mapping of mappings) {
+    const key = `${mapping.serialNumber}|${mapping.sku}|${mapping.brand}|${mapping.dateScanned?.toISOString() || 'null'}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      dedupedMappings.push(mapping);
+    }
+  }
+  
+  if (dedupedMappings.length < mappings.length) {
+    console.log(`Removed ${mappings.length - dedupedMappings.length} duplicate entries from CSV`);
+  }
 
-  return mappings;
+  return dedupedMappings;
 }
 
 /**

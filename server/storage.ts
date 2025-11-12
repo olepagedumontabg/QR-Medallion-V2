@@ -70,6 +70,7 @@ export class MemStorage implements IStorage {
     const serialMapping: SerialMapping = {
       id: this.nextSerialMappingId++,
       ...mapping,
+      dateScanned: mapping.dateScanned ?? null,
       createdAt: new Date(),
     };
     this.serialMappings.set(mapping.serialNumber, serialMapping);
@@ -212,7 +213,10 @@ class DbStorage implements IStorage {
       .select()
       .from(serialMappings)
       .where(eq(serialMappings.serialNumber, serialNumber))
-      .orderBy(desc(serialMappings.createdAt))
+      .orderBy(
+        sql`${serialMappings.dateScanned} DESC NULLS LAST`,
+        desc(serialMappings.createdAt)
+      )
       .limit(1);
     return result;
   }
@@ -230,7 +234,8 @@ class DbStorage implements IStorage {
     
     await db
       .insert(serialMappings)
-      .values(mappings);
+      .values(mappings)
+      .onConflictDoNothing();
   }
 
   async getCachedProduct(sku: string): Promise<ApiCache | undefined> {
