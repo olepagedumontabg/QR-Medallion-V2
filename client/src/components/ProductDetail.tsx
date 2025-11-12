@@ -24,6 +24,7 @@ interface ProductData {
   sku: string;
   brand: string;
   brandInfo: BrandInfo | null;
+  brandWebsiteUrl?: string | null;
   price?: string;
   images: string[];
   description: string;
@@ -273,28 +274,30 @@ export default function ProductDetail({ product }: ProductDetailProps) {
               </AccordionItem>
             )}
 
-            {/* Additional Information - brand website link only */}
-            <AccordionItem value="additional" data-testid="accordion-additional">
-              <AccordionTrigger className="hover:no-underline">
-                <div className="flex items-center gap-3">
-                  <Info className="h-5 w-5" />
-                  <span>Additional Information</span>
-                </div>
-              </AccordionTrigger>
-              <AccordionContent>
-                <div className="pt-2">
-                  <a
-                    href="https://www.dreamline.com/products/bathtubs"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary underline hover-elevate p-2 -m-2 rounded-md inline-block"
-                    data-testid="link-product-page"
-                  >
-                    View product on {product.brand} website
-                  </a>
-                </div>
-              </AccordionContent>
-            </AccordionItem>
+            {/* Additional Information - brand website link only (conditionally shown) */}
+            {product.brandWebsiteUrl && (
+              <AccordionItem value="additional" data-testid="accordion-additional">
+                <AccordionTrigger className="hover:no-underline">
+                  <div className="flex items-center gap-3">
+                    <Info className="h-5 w-5" />
+                    <span>Additional Information</span>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                  <div className="pt-2">
+                    <a
+                      href={product.brandWebsiteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary underline hover-elevate p-2 -m-2 rounded-md inline-block"
+                      data-testid="link-product-page"
+                    >
+                      View product on {product.brand} website
+                    </a>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            )}
           </Accordion>
         </div>
       </div>
