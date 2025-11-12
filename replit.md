@@ -130,7 +130,10 @@ Preferred communication style: Simple, everyday language.
   - Supports multiple documents of the same type (e.g., multiple Technical Drawings per product)
   - Each document displays as a separate downloadable link
 - Maintenance and Care: Brand-specific maintenance webpage links configured in brands.ts
-- Additional Information: Link to product page on brand website
+- Additional Information: Dynamic product-specific links to brand website
+  - Conditionally displayed: only appears when "Brand Website URL" attribute exists in Salsify data
+  - URL is per-product (not per-brand), extracted from Salsify "Brand Website URL" field
+  - Section is completely hidden when URL is not present
 
 **Data Architecture**
 - No external product API - all data sourced from PostgreSQL database
