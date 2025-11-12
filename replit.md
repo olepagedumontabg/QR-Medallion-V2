@@ -95,6 +95,15 @@ Preferred communication style: Simple, everyday language.
 - Admin interface for triggering manual imports and viewing import results
 - Salsify webhook integration filters products by inheritance level (only "Sellable" products imported, "Base" products ignored)
 
+**Serial Number History Tracking**
+- Supports serial number reassignment: same serial can be mapped to different SKUs/brands over time
+- Idempotent imports: re-importing the same ERP file never creates duplicates
+- Date Scanned column (required): tracks when each serial was assigned to a SKU
+- Unique constraint: (serial_number, sku, brand, date_scanned) ensures data integrity
+- Lookup always returns most recent assignment: ORDER BY date_scanned DESC, created_at DESC
+- CSV format: Brand, SKU, Serial Number, Date Scanned (header row required)
+- Date formats supported: YYYY/MM/DD, YYYY-MM-DD, MM/DD/YYYY
+
 **Caching Strategy**
 - Product data cached in database after initial API fetch
 - 24-hour TTL for cache entries

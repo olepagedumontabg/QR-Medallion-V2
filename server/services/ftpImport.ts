@@ -80,10 +80,19 @@ function parseCsvLine(
     const brand = parts[brandIdx];
     const sku = parts[skuIdx];
     const serialNumber = parts[serialIdx];
-    const dateScanned = dateIdx !== -1 ? parseDate(parts[dateIdx]) : null;
+    const dateScannedStr = dateIdx !== -1 ? parts[dateIdx] : null;
     
     if (!brand || !sku || !serialNumber) {
       throw new Error(`Line ${lineNumber}: Missing required field values`);
+    }
+    
+    if (!dateScannedStr || !dateScannedStr.trim()) {
+      throw new Error(`Line ${lineNumber}: Date Scanned is required but missing or empty`);
+    }
+    
+    const dateScanned = parseDate(dateScannedStr);
+    if (!dateScanned) {
+      throw new Error(`Line ${lineNumber}: Invalid date format in Date Scanned: "${dateScannedStr}". Expected: YYYY/MM/DD, YYYY-MM-DD, or MM/DD/YYYY`);
     }
     
     return {
@@ -94,23 +103,8 @@ function parseCsvLine(
     };
   }
   
-  // Legacy format: serial_number,sku,brand (no headers)
-  if (parts.length < 3) {
-    throw new Error(`Line ${lineNumber}: Invalid format. Expected: serial_number,sku,brand or header row`);
-  }
-
-  const [serialNumber, sku, brand] = parts;
-
-  if (!serialNumber || !sku || !brand) {
-    throw new Error(`Line ${lineNumber}: Missing required fields`);
-  }
-
-  return {
-    serialNumber,
-    sku,
-    brand,
-    dateScanned: null,
-  };
+  // Legacy format without Date Scanned is no longer supported
+  throw new Error(`Line ${lineNumber}: CSV must include headers with Date Scanned column. Legacy format (serial_number,sku,brand) is no longer supported.`);
 }
 
 /**
@@ -223,8 +217,8 @@ export async function importFromFtp(
     result.recordsProcessed = mappings.length;
 
     // Import into database
-    await storage.createSerialMappingsBulk(mappings);
-    result.recordsImported = mappings.length;
+    const insertedCount = await storage.createSerialMappingsBulk(mappings);
+    result.recordsImported = insertedCount;
     result.success = true;
 
     console.log(`Successfully imported ${result.recordsImported} serial mappings`);
@@ -257,8 +251,8 @@ export async function importFromCsvString(csvContent: string): Promise<ImportRes
     const mappings = parseCsvContent(csvContent);
     result.recordsProcessed = mappings.length;
 
-    await storage.createSerialMappingsBulk(mappings);
-    result.recordsImported = mappings.length;
+    const insertedCount = await storage.createSerialMappingsBulk(mappings);
+    result.recordsImported = insertedCount;
     result.success = true;
 
     console.log(`Successfully imported ${result.recordsImported} serial mappings from CSV string`);

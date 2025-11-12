@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, jsonb, serial } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, jsonb, serial, unique } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -8,14 +8,11 @@ export const serialMappings = pgTable("serial_mappings", {
   serialNumber: varchar("serial_number", { length: 255 }).notNull(),
   sku: varchar("sku", { length: 255 }).notNull(),
   brand: varchar("brand", { length: 255 }).notNull(),
-  dateScanned: timestamp("date_scanned", { withTimezone: true }),
+  dateScanned: timestamp("date_scanned", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-}, (table) => ({
-  uniqueMapping: {
-    name: "unique_serial_mapping",
-    columns: [table.serialNumber, table.sku, table.brand, table.dateScanned],
-  },
-}));
+}, (table) => [
+  unique("unique_serial_mapping").on(table.serialNumber, table.sku, table.brand, table.dateScanned),
+]);
 
 export const apiCache = pgTable("api_cache", {
   sku: varchar("sku", { length: 255 }).primaryKey(),

@@ -22,7 +22,7 @@ export interface IStorage {
   // Serial mapping operations
   getSerialMapping(serialNumber: string): Promise<SerialMapping | undefined>;
   createSerialMapping(mapping: InsertSerialMapping): Promise<SerialMapping>;
-  createSerialMappingsBulk(mappings: InsertSerialMapping[]): Promise<void>;
+  createSerialMappingsBulk(mappings: InsertSerialMapping[]): Promise<number>;
   
   // API cache operations
   getCachedProduct(sku: string): Promise<ApiCache | undefined>;
@@ -70,17 +70,20 @@ export class MemStorage implements IStorage {
     const serialMapping: SerialMapping = {
       id: this.nextSerialMappingId++,
       ...mapping,
-      dateScanned: mapping.dateScanned ?? null,
+      dateScanned: mapping.dateScanned || new Date(),
       createdAt: new Date(),
     };
     this.serialMappings.set(mapping.serialNumber, serialMapping);
     return serialMapping;
   }
 
-  async createSerialMappingsBulk(mappings: InsertSerialMapping[]): Promise<void> {
+  async createSerialMappingsBulk(mappings: InsertSerialMapping[]): Promise<number> {
+    let insertedCount = 0;
     for (const mapping of mappings) {
       await this.createSerialMapping(mapping);
+      insertedCount++;
     }
+    return insertedCount;
   }
 
   async getCachedProduct(sku: string): Promise<ApiCache | undefined> {
@@ -229,13 +232,16 @@ class DbStorage implements IStorage {
     return result;
   }
 
-  async createSerialMappingsBulk(mappings: InsertSerialMapping[]): Promise<void> {
-    if (mappings.length === 0) return;
+  async createSerialMappingsBulk(mappings: InsertSerialMapping[]): Promise<number> {
+    if (mappings.length === 0) return 0;
     
-    await db
+    const result = await db
       .insert(serialMappings)
       .values(mappings)
-      .onConflictDoNothing();
+      .onConflictDoNothing()
+      .returning({ id: serialMappings.id });
+    
+    return result.length;
   }
 
   async getCachedProduct(sku: string): Promise<ApiCache | undefined> {
