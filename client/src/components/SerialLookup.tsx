@@ -52,30 +52,6 @@ export default function SerialLookup({ onLookup }: SerialLookupProps) {
             Lookup Product
           </Button>
         </form>
-
-        <div className="pt-4 border-t space-y-2">
-          <p className="text-sm text-muted-foreground text-center">
-            Try these serial numbers:
-          </p>
-          <div className="flex flex-wrap gap-2 justify-center">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setSerial('Olitest1337')}
-              data-testid="button-example-1"
-            >
-              Olitest1337
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setSerial('Marctest1337')}
-              data-testid="button-example-2"
-            >
-              Marctest1337
-            </Button>
-          </div>
-        </div>
       </Card>
     </div>
   );
