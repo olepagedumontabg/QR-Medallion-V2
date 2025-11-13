@@ -5,6 +5,8 @@ export interface BrandInfo {
   email: string;
   headerColor: string;
   maintenanceUrl: string;
+  warrantyPageUrl?: string;
+  warrantyFormUrl?: string;
 }
 
 export const brandConfig: Record<string, BrandInfo> = {
@@ -22,7 +24,9 @@ export const brandConfig: Record<string, BrandInfo> = {
     phone: "1-877-438-6229",
     email: "support@maax.com",
     headerColor: "#000000",
-    maintenanceUrl: "https://maax.com/services/product-maintenance"
+    maintenanceUrl: "https://maax.com/services/product-maintenance",
+    warrantyPageUrl: "https://maax.com/services/warranty",
+    warrantyFormUrl: "https://maax.com/services/contact/general-inquiry"
   },
   DreamLine: {
     name: "Dreamline",

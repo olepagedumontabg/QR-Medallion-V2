@@ -16,6 +16,8 @@ interface BrandInfo {
   email: string;
   headerColor: string;
   maintenanceUrl: string;
+  warrantyPageUrl?: string;
+  warrantyFormUrl?: string;
 }
 
 interface ProductData {
@@ -244,6 +246,44 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                         </a>
                       );
                     })}
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            )}
+
+            {/* Warranty Section */}
+            {product.brandInfo && (product.brandInfo.warrantyPageUrl || product.brandInfo.warrantyFormUrl) && (
+              <AccordionItem value="warranty" data-testid="accordion-warranty">
+                <AccordionTrigger className="hover:no-underline">
+                  <div className="flex items-center gap-3">
+                    <Shield className="h-5 w-5" />
+                    <span>Warranty</span>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                  <div className="space-y-3 pt-2">
+                    {product.brandInfo.warrantyPageUrl && (
+                      <a
+                        href={product.brandInfo.warrantyPageUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary underline hover-elevate p-2 -m-2 rounded-md inline-block"
+                        data-testid="link-warranty-page"
+                      >
+                        View warranty information
+                      </a>
+                    )}
+                    {product.brandInfo.warrantyFormUrl && (
+                      <a
+                        href={`${product.brandInfo.warrantyFormUrl}?maax___product=${encodeURIComponent(product.name)}&maax___model=${encodeURIComponent(product.sku)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary underline hover-elevate p-2 -m-2 rounded-md inline-block"
+                        data-testid="link-warranty-form"
+                      >
+                        Submit warranty claim
+                      </a>
+                    )}
                   </div>
                 </AccordionContent>
               </AccordionItem>
