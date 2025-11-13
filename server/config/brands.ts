@@ -16,7 +16,8 @@ export const brandConfig: Record<string, BrandInfo> = {
     phone: "1-866-463-7886",
     email: "info@produitsneptune.com",
     headerColor: "#97D700",
-    maintenanceUrl: "https://produitsneptune.com/services/product-maintenance"
+    maintenanceUrl: "https://produitsneptune.com/services/product-maintenance",
+    warrantyPageUrl: "https://produitsneptune.com/services/warranty"
   },
   Maax: {
     name: "Maax",
@@ -34,7 +35,8 @@ export const brandConfig: Record<string, BrandInfo> = {
     phone: "1-866-731-8378",
     email: "support@dreamline.com",
     headerColor: "#2c3e50",
-    maintenanceUrl: "https://dreamline.com/product-maintenance"
+    maintenanceUrl: "https://dreamline.com/product-maintenance",
+    warrantyPageUrl: "https://dreamline.com/warranty"
   }
 };
 
