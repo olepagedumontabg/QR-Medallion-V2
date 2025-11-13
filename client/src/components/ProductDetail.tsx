@@ -9,6 +9,11 @@ import {
 import { cn } from '@/lib/utils';
 import { formatFieldLabel, formatSpecValue } from '@/lib/formatters';
 
+interface WarrantyFormParams {
+  product?: string;
+  sku?: string;
+}
+
 interface BrandInfo {
   name: string;
   logo: string;
@@ -18,6 +23,7 @@ interface BrandInfo {
   maintenanceUrl: string;
   warrantyPageUrl?: string;
   warrantyFormUrl?: string;
+  warrantyFormParams?: WarrantyFormParams;
 }
 
 interface ProductData {
@@ -79,6 +85,25 @@ export default function ProductDetail({ product }: ProductDetailProps) {
     if (isRightSwipe && currentImageIndex > 0) {
       setCurrentImageIndex(prev => prev - 1);
     }
+  };
+
+  const buildWarrantyFormUrl = (): string => {
+    if (!product.brandInfo?.warrantyFormUrl) return '#';
+    
+    const params = product.brandInfo.warrantyFormParams;
+    if (!params) return product.brandInfo.warrantyFormUrl;
+
+    const queryParams = new URLSearchParams();
+    
+    if (params.product) {
+      queryParams.append(params.product, product.name);
+    }
+    if (params.sku) {
+      queryParams.append(params.sku, product.sku);
+    }
+
+    const queryString = queryParams.toString();
+    return queryString ? `${product.brandInfo.warrantyFormUrl}?${queryString}` : product.brandInfo.warrantyFormUrl;
   };
 
   return (
@@ -275,7 +300,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                     )}
                     {product.brandInfo.warrantyFormUrl && (
                       <a
-                        href={`${product.brandInfo.warrantyFormUrl}?maax___product=${encodeURIComponent(product.name)}&maax___model=${encodeURIComponent(product.sku)}`}
+                        href={buildWarrantyFormUrl()}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-primary underline hover-elevate p-2 -m-2 rounded-md block"

@@ -1,3 +1,8 @@
+export interface WarrantyFormParams {
+  product?: string;  // Form parameter name for product name
+  sku?: string;      // Form parameter name for SKU/model
+}
+
 export interface BrandInfo {
   name: string;
   logo: string;
@@ -7,6 +12,7 @@ export interface BrandInfo {
   maintenanceUrl: string;
   warrantyPageUrl?: string;
   warrantyFormUrl?: string;
+  warrantyFormParams?: WarrantyFormParams;
 }
 
 export const brandConfig: Record<string, BrandInfo> = {
@@ -27,7 +33,11 @@ export const brandConfig: Record<string, BrandInfo> = {
     headerColor: "#000000",
     maintenanceUrl: "https://maax.com/services/product-maintenance",
     warrantyPageUrl: "https://maax.com/services/warranty",
-    warrantyFormUrl: "https://maax.com/services/contact/general-inquiry"
+    warrantyFormUrl: "https://maax.com/services/contact/general-inquiry",
+    warrantyFormParams: {
+      product: "maax___product",
+      sku: "maax___model"
+    }
   },
   DreamLine: {
     name: "Dreamline",
