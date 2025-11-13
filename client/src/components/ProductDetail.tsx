@@ -267,7 +267,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                       className="text-primary underline hover-elevate p-2 -m-2 rounded-md inline-block"
                       data-testid="link-maintenance"
                     >
-                      View maintenance and care instructions on {product.brand} website
+                      View maintenance and care instructions
                     </a>
                   </div>
                 </AccordionContent>
@@ -292,7 +292,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                       className="text-primary underline hover-elevate p-2 -m-2 rounded-md inline-block"
                       data-testid="link-product-page"
                     >
-                      View product on {product.brand} website
+                      View product on website
                     </a>
                   </div>
                 </AccordionContent>
