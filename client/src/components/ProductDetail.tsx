@@ -267,7 +267,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                         href={product.brandInfo.warrantyPageUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-primary underline hover-elevate p-2 -m-2 rounded-md inline-block"
+                        className="text-primary underline hover-elevate p-2 -m-2 rounded-md block"
                         data-testid="link-warranty-page"
                       >
                         View warranty information
@@ -278,7 +278,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                         href={`${product.brandInfo.warrantyFormUrl}?maax___product=${encodeURIComponent(product.name)}&maax___model=${encodeURIComponent(product.sku)}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-primary underline hover-elevate p-2 -m-2 rounded-md inline-block"
+                        className="text-primary underline hover-elevate p-2 -m-2 rounded-md block"
                         data-testid="link-warranty-form"
                       >
                         Submit warranty claim
