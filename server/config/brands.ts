@@ -1,6 +1,10 @@
-export interface WarrantyFormParams {
-  product?: string;  // Form parameter name for product name
-  sku?: string;      // Form parameter name for SKU/model
+// Supported product fields that can be mapped to warranty form parameters
+export type WarrantyFormField = 'name' | 'sku' | 'brand' | 'description';
+
+// Mapping between a product field and the URL parameter name
+export interface WarrantyFormFieldMapping {
+  field: WarrantyFormField;  // Which product field to use (e.g., 'name', 'sku')
+  param: string;              // What to call it in the URL (e.g., 'maax___product', 'model_number')
 }
 
 export interface BrandInfo {
@@ -12,7 +16,7 @@ export interface BrandInfo {
   maintenanceUrl: string;
   warrantyPageUrl?: string;
   warrantyFormUrl?: string;
-  warrantyFormParams?: WarrantyFormParams;
+  warrantyFormMappings?: WarrantyFormFieldMapping[];
 }
 
 export const brandConfig: Record<string, BrandInfo> = {
@@ -34,10 +38,10 @@ export const brandConfig: Record<string, BrandInfo> = {
     maintenanceUrl: "https://maax.com/services/product-maintenance",
     warrantyPageUrl: "https://maax.com/services/warranty",
     warrantyFormUrl: "https://maax.com/services/contact/general-inquiry",
-    warrantyFormParams: {
-      product: "maax___product",
-      sku: "maax___model"
-    }
+    warrantyFormMappings: [
+      { field: 'name', param: 'maax___product' },
+      { field: 'sku', param: 'maax___model' }
+    ]
   },
   DreamLine: {
     name: "Dreamline",

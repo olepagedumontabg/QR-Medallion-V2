@@ -9,9 +9,11 @@ import {
 import { cn } from '@/lib/utils';
 import { formatFieldLabel, formatSpecValue } from '@/lib/formatters';
 
-interface WarrantyFormParams {
-  product?: string;
-  sku?: string;
+type WarrantyFormField = 'name' | 'sku' | 'brand' | 'description';
+
+interface WarrantyFormFieldMapping {
+  field: WarrantyFormField;
+  param: string;
 }
 
 interface BrandInfo {
@@ -23,7 +25,7 @@ interface BrandInfo {
   maintenanceUrl: string;
   warrantyPageUrl?: string;
   warrantyFormUrl?: string;
-  warrantyFormParams?: WarrantyFormParams;
+  warrantyFormMappings?: WarrantyFormFieldMapping[];
 }
 
 interface ProductData {
@@ -90,17 +92,36 @@ export default function ProductDetail({ product }: ProductDetailProps) {
   const buildWarrantyFormUrl = (): string => {
     if (!product.brandInfo?.warrantyFormUrl) return '#';
     
-    const params = product.brandInfo.warrantyFormParams;
-    if (!params) return product.brandInfo.warrantyFormUrl;
+    const mappings = product.brandInfo.warrantyFormMappings;
+    if (!mappings || mappings.length === 0) return product.brandInfo.warrantyFormUrl;
 
     const queryParams = new URLSearchParams();
     
-    if (params.product) {
-      queryParams.append(params.product, product.name);
-    }
-    if (params.sku) {
-      queryParams.append(params.sku, product.sku);
-    }
+    // Iterate through each field mapping and add to query string
+    mappings.forEach(mapping => {
+      let value: string | undefined;
+      
+      // Get the value from the product based on the field name
+      switch (mapping.field) {
+        case 'name':
+          value = product.name;
+          break;
+        case 'sku':
+          value = product.sku;
+          break;
+        case 'brand':
+          value = product.brand;
+          break;
+        case 'description':
+          value = product.description;
+          break;
+      }
+      
+      // Add to query params if value exists
+      if (value) {
+        queryParams.append(mapping.param, value);
+      }
+    });
 
     const queryString = queryParams.toString();
     return queryString ? `${product.brandInfo.warrantyFormUrl}?${queryString}` : product.brandInfo.warrantyFormUrl;
