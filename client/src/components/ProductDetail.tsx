@@ -154,7 +154,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
 
           {/* Product Details Grid */}
           <div className="grid grid-cols-2 gap-y-3 text-sm">
-            <div className="text-muted-foreground">Medallion:</div>
+            <div className="text-muted-foreground">SKU:</div>
             <div className="font-medium text-right" data-testid="text-sku">
               {product.sku}
             </div>
