@@ -52,15 +52,37 @@ Preferred communication style: Simple, everyday language.
 
 ### Database Schema
 
+**Composite Primary Key Architecture**
+- Products table uses composite primary key (sku, brand) to support OEM/white-label scenarios
+- Same SKU can exist under multiple brands with different product data, images, and specifications
+- All queries and storage operations filter by both SKU AND brand for data isolation
+
 **Serial Mappings Table**
-- Stores mapping between serial numbers and SKUs
-- Fields: `serial_number` (primary key), `sku`, `brand`, `created_at`
-- Used for initial product lookup before fetching detailed information
+- Stores mapping between serial numbers, SKUs, and brands
+- Fields: `serial_number` (primary key), `sku`, `brand`, `date_scanned`, `created_at`
+- Used for initial product lookup to retrieve both SKU and brand
+- Supports serial number history: same serial can be reassigned to different SKU/brand combinations over time
+
+**Products Table**
+- Composite primary key: (sku, brand)
+- Fields: `sku`, `brand`, `salsify_id`, `parent_id`, `product_name`, `attributes` (JSONB), `created_at`, `updated_at`
+- Allows same SKU to exist under different brands with unique product data
+
+**Product Assets Table**
+- Links product images to specific (sku, brand) combinations
+- Fields: `id`, `sku`, `brand`, `asset_type`, `url`, `alt_text`, `sort_order`
+- Queries always filter by both sku AND brand
+
+**Product Documents Table**
+- Links product documents to specific (sku, brand) combinations
+- Fields: `id`, `sku`, `brand`, `document_type`, `url`, `title`
+- Queries always filter by both sku AND brand
 
 **API Cache Table**
-- Caches external API responses to reduce redundant calls
-- Fields: `sku` (primary key), `product_data` (JSONB), `cached_at`, `expires_at`
+- Composite primary key: (sku, brand)
+- Fields: `sku`, `brand`, `product_data` (JSONB), `cached_at`, `expires_at`
 - Time-to-live (TTL) based expiration for automatic cache invalidation
+- Cache is brand-scoped to prevent cross-brand data leakage
 
 **Schema Management**
 - Drizzle Kit for migrations and schema synchronization
