@@ -16,7 +16,7 @@ import {
   productDocuments,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, lt, sql, desc } from "drizzle-orm";
+import { eq, lt, sql, desc, and } from "drizzle-orm";
 
 export interface IStorage {
   // Serial mapping operations
@@ -25,7 +25,7 @@ export interface IStorage {
   createSerialMappingsBulk(mappings: InsertSerialMapping[]): Promise<number>;
   
   // API cache operations
-  getCachedProduct(sku: string): Promise<ApiCache | undefined>;
+  getCachedProduct(sku: string, brand: string): Promise<ApiCache | undefined>;
   setCachedProduct(cache: InsertApiCache): Promise<ApiCache>;
   clearExpiredCache(): Promise<void>;
   
@@ -38,7 +38,7 @@ export interface IStorage {
     assets: InsertProductAsset[];
     documents: InsertProductDocument[];
   }): Promise<void>;
-  getProductWithAssets(sku: string): Promise<{
+  getProductWithAssets(sku: string, brand: string): Promise<{
     product: Product | undefined;
     assets: ProductAsset[];
     documents: ProductDocument[];
@@ -47,10 +47,10 @@ export interface IStorage {
 
 export class MemStorage implements IStorage {
   private serialMappings: Map<string, SerialMapping>;
-  private apiCache: Map<string, ApiCache>;
-  private productsMap: Map<string, Product>;
-  private assetsMap: Map<string, ProductAsset>;
-  private documentsMap: Map<string, ProductDocument>;
+  private apiCache: Map<string, ApiCache>; // Key: `${sku}|${brand}`
+  private productsMap: Map<string, Product>; // Key: `${sku}|${brand}`
+  private assetsMap: Map<string, ProductAsset>; // Key: asset.id
+  private documentsMap: Map<string, ProductDocument>; // Key: doc.id
   private nextSerialMappingId: number;
 
   constructor() {
@@ -86,13 +86,14 @@ export class MemStorage implements IStorage {
     return insertedCount;
   }
 
-  async getCachedProduct(sku: string): Promise<ApiCache | undefined> {
-    const cached = this.apiCache.get(sku);
+  async getCachedProduct(sku: string, brand: string): Promise<ApiCache | undefined> {
+    const key = `${sku}|${brand}`;
+    const cached = this.apiCache.get(key);
     if (!cached) return undefined;
     
     // Check if expired
     if (new Date() > cached.expiresAt) {
-      this.apiCache.delete(sku);
+      this.apiCache.delete(key);
       return undefined;
     }
     
@@ -100,44 +101,48 @@ export class MemStorage implements IStorage {
   }
 
   async setCachedProduct(cache: InsertApiCache): Promise<ApiCache> {
+    const key = `${cache.sku}|${cache.brand}`;
     const apiCache: ApiCache = {
       ...cache,
       cachedAt: new Date(),
     };
-    this.apiCache.set(cache.sku, apiCache);
+    this.apiCache.set(key, apiCache);
     return apiCache;
   }
 
   async clearExpiredCache(): Promise<void> {
     const now = new Date();
     const entries = Array.from(this.apiCache.entries());
-    for (const [sku, cache] of entries) {
+    for (const [key, cache] of entries) {
       if (now > cache.expiresAt) {
-        this.apiCache.delete(sku);
+        this.apiCache.delete(key);
       }
     }
   }
 
   async upsertProducts(productList: InsertProduct[]): Promise<void> {
     for (const product of productList) {
+      const key = `${product.sku}|${product.brand}`;
       const fullProduct: Product = {
         ...product,
         salsifyId: product.salsifyId ?? null,
         parentId: product.parentId ?? null,
-        createdAt: this.productsMap.get(product.sku)?.createdAt || new Date(),
+        createdAt: this.productsMap.get(key)?.createdAt || new Date(),
         updatedAt: new Date(),
       };
-      this.productsMap.set(product.sku, fullProduct);
+      this.productsMap.set(key, fullProduct);
     }
   }
 
   async upsertProductAssets(assetList: InsertProductAsset[]): Promise<void> {
-    const skus = Array.from(new Set(assetList.map((a) => a.sku)));
+    const skuBrandPairs = Array.from(new Set(assetList.map((a) => `${a.sku}|${a.brand}`)));
     
-    for (const sku of skus) {
-      const existingKeys = Array.from(this.assetsMap.keys()).filter(
-        (key) => key.startsWith(`${sku}-`)
-      );
+    // Delete existing assets for each (sku, brand) pair
+    for (const pair of skuBrandPairs) {
+      const [sku, brand] = pair.split('|');
+      const existingKeys = Array.from(this.assetsMap.entries())
+        .filter(([_, asset]) => asset.sku === sku && asset.brand === brand)
+        .map(([key, _]) => key);
       for (const key of existingKeys) {
         this.assetsMap.delete(key);
       }
@@ -155,12 +160,14 @@ export class MemStorage implements IStorage {
   }
 
   async upsertProductDocuments(docList: InsertProductDocument[]): Promise<void> {
-    const skus = Array.from(new Set(docList.map((d) => d.sku)));
+    const skuBrandPairs = Array.from(new Set(docList.map((d) => `${d.sku}|${d.brand}`)));
     
-    for (const sku of skus) {
-      const existingKeys = Array.from(this.documentsMap.keys()).filter(
-        (key) => key.startsWith(`${sku}-`)
-      );
+    // Delete existing documents for each (sku, brand) pair
+    for (const pair of skuBrandPairs) {
+      const [sku, brand] = pair.split('|');
+      const existingKeys = Array.from(this.documentsMap.entries())
+        .filter(([_, doc]) => doc.sku === sku && doc.brand === brand)
+        .map(([key, _]) => key);
       for (const key of existingKeys) {
         this.documentsMap.delete(key);
       }
@@ -187,19 +194,20 @@ export class MemStorage implements IStorage {
     await this.upsertProductDocuments(data.documents);
   }
 
-  async getProductWithAssets(sku: string): Promise<{
+  async getProductWithAssets(sku: string, brand: string): Promise<{
     product: Product | undefined;
     assets: ProductAsset[];
     documents: ProductDocument[];
   }> {
-    const product = this.productsMap.get(sku);
+    const key = `${sku}|${brand}`;
+    const product = this.productsMap.get(key);
     
     const assets = Array.from(this.assetsMap.values()).filter(
-      (asset) => asset.sku === sku
+      (asset) => asset.sku === sku && asset.brand === brand
     );
     
     const documents = Array.from(this.documentsMap.values()).filter(
-      (doc) => doc.sku === sku
+      (doc) => doc.sku === sku && doc.brand === brand
     );
 
     return {
@@ -244,17 +252,17 @@ class DbStorage implements IStorage {
     return result.length;
   }
 
-  async getCachedProduct(sku: string): Promise<ApiCache | undefined> {
+  async getCachedProduct(sku: string, brand: string): Promise<ApiCache | undefined> {
     const [result] = await db
       .select()
       .from(apiCache)
-      .where(eq(apiCache.sku, sku))
+      .where(and(eq(apiCache.sku, sku), eq(apiCache.brand, brand)))
       .limit(1);
     
     if (!result) return undefined;
     
     if (new Date() > result.expiresAt) {
-      await db.delete(apiCache).where(eq(apiCache.sku, sku));
+      await db.delete(apiCache).where(and(eq(apiCache.sku, sku), eq(apiCache.brand, brand)));
       return undefined;
     }
     
@@ -266,7 +274,7 @@ class DbStorage implements IStorage {
       .insert(apiCache)
       .values(cache)
       .onConflictDoUpdate({
-        target: apiCache.sku,
+        target: [apiCache.sku, apiCache.brand],
         set: {
           productData: cache.productData,
           cachedAt: new Date(),
@@ -293,11 +301,10 @@ class DbStorage implements IStorage {
             updatedAt: new Date(),
           })
           .onConflictDoUpdate({
-            target: products.sku,
+            target: [products.sku, products.brand],
             set: {
               salsifyId: sql`excluded.salsify_id`,
               parentId: sql`excluded.parent_id`,
-              brand: sql`excluded.brand`,
               productName: sql`excluded.product_name`,
               attributes: sql`excluded.attributes`,
               updatedAt: new Date(),
@@ -311,10 +318,11 @@ class DbStorage implements IStorage {
     if (assetList.length === 0) return;
 
     await db.transaction(async (tx) => {
-      const skus = Array.from(new Set(assetList.map((a) => a.sku)));
+      const skuBrandPairs = Array.from(new Set(assetList.map((a) => `${a.sku}|${a.brand}`)));
       
-      for (const sku of skus) {
-        await tx.delete(productAssets).where(eq(productAssets.sku, sku));
+      for (const pair of skuBrandPairs) {
+        const [sku, brand] = pair.split('|');
+        await tx.delete(productAssets).where(and(eq(productAssets.sku, sku), eq(productAssets.brand, brand)));
       }
 
       await tx.insert(productAssets).values(assetList);
@@ -325,10 +333,11 @@ class DbStorage implements IStorage {
     if (docList.length === 0) return;
 
     await db.transaction(async (tx) => {
-      const skus = Array.from(new Set(docList.map((d) => d.sku)));
+      const skuBrandPairs = Array.from(new Set(docList.map((d) => `${d.sku}|${d.brand}`)));
       
-      for (const sku of skus) {
-        await tx.delete(productDocuments).where(eq(productDocuments.sku, sku));
+      for (const pair of skuBrandPairs) {
+        const [sku, brand] = pair.split('|');
+        await tx.delete(productDocuments).where(and(eq(productDocuments.sku, sku), eq(productDocuments.brand, brand)));
       }
 
       await tx.insert(productDocuments).values(docList);
@@ -350,11 +359,10 @@ class DbStorage implements IStorage {
               updatedAt: new Date(),
             })
             .onConflictDoUpdate({
-              target: products.sku,
+              target: [products.sku, products.brand],
               set: {
                 salsifyId: sql`excluded.salsify_id`,
                 parentId: sql`excluded.parent_id`,
-                brand: sql`excluded.brand`,
                 productName: sql`excluded.product_name`,
                 attributes: sql`excluded.attributes`,
                 updatedAt: new Date(),
@@ -364,24 +372,26 @@ class DbStorage implements IStorage {
       }
 
       if (data.assets.length > 0) {
-        const skus = Array.from(new Set(data.assets.map((a) => a.sku)));
-        for (const sku of skus) {
-          await tx.delete(productAssets).where(eq(productAssets.sku, sku));
+        const skuBrandPairs = Array.from(new Set(data.assets.map((a) => `${a.sku}|${a.brand}`)));
+        for (const pair of skuBrandPairs) {
+          const [sku, brand] = pair.split('|');
+          await tx.delete(productAssets).where(and(eq(productAssets.sku, sku), eq(productAssets.brand, brand)));
         }
         await tx.insert(productAssets).values(data.assets);
       }
 
       if (data.documents.length > 0) {
-        const skus = Array.from(new Set(data.documents.map((d) => d.sku)));
-        for (const sku of skus) {
-          await tx.delete(productDocuments).where(eq(productDocuments.sku, sku));
+        const skuBrandPairs = Array.from(new Set(data.documents.map((d) => `${d.sku}|${d.brand}`)));
+        for (const pair of skuBrandPairs) {
+          const [sku, brand] = pair.split('|');
+          await tx.delete(productDocuments).where(and(eq(productDocuments.sku, sku), eq(productDocuments.brand, brand)));
         }
         await tx.insert(productDocuments).values(data.documents);
       }
     });
   }
 
-  async getProductWithAssets(sku: string): Promise<{
+  async getProductWithAssets(sku: string, brand: string): Promise<{
     product: Product | undefined;
     assets: ProductAsset[];
     documents: ProductDocument[];
@@ -390,18 +400,18 @@ class DbStorage implements IStorage {
       const [product] = await tx
         .select()
         .from(products)
-        .where(eq(products.sku, sku))
+        .where(and(eq(products.sku, sku), eq(products.brand, brand)))
         .limit(1);
 
       const assets = await tx
         .select()
         .from(productAssets)
-        .where(eq(productAssets.sku, sku));
+        .where(and(eq(productAssets.sku, sku), eq(productAssets.brand, brand)));
 
       const documents = await tx
         .select()
         .from(productDocuments)
-        .where(eq(productDocuments.sku, sku));
+        .where(and(eq(productDocuments.sku, sku), eq(productDocuments.brand, brand)));
 
       return {
         product,

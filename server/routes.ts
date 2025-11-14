@@ -39,8 +39,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         brand: z.string(),
       });
 
-      const data = bodySchema.parse(req.body);
-      const mapping = await storage.createSerialMapping(data);
+      const parsed = bodySchema.parse(req.body);
+      const mapping = await storage.createSerialMapping({
+        ...parsed,
+        dateScanned: new Date(),
+      });
       
       res.json(mapping);
     } catch (error) {

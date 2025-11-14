@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, jsonb, serial, unique } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, jsonb, serial, unique, primaryKey } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -15,14 +15,17 @@ export const serialMappings = pgTable("serial_mappings", {
 ]);
 
 export const apiCache = pgTable("api_cache", {
-  sku: varchar("sku", { length: 255 }).primaryKey(),
+  sku: varchar("sku", { length: 255 }).notNull(),
+  brand: varchar("brand", { length: 255 }).notNull(),
   productData: jsonb("product_data").notNull(),
   cachedAt: timestamp("cached_at").defaultNow().notNull(),
   expiresAt: timestamp("expires_at").notNull(),
-});
+}, (table) => [
+  primaryKey({ columns: [table.sku, table.brand] }),
+]);
 
 export const products = pgTable("products", {
-  sku: varchar("sku", { length: 255 }).primaryKey(),
+  sku: varchar("sku", { length: 255 }).notNull(),
   salsifyId: varchar("salsify_id", { length: 255 }),
   parentId: varchar("parent_id", { length: 255 }),
   brand: varchar("brand", { length: 255 }).notNull(),
@@ -30,11 +33,14 @@ export const products = pgTable("products", {
   attributes: jsonb("attributes").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (table) => [
+  primaryKey({ columns: [table.sku, table.brand] }),
+]);
 
 export const productAssets = pgTable("product_assets", {
   id: varchar("id", { length: 255 }).primaryKey(),
   sku: varchar("sku", { length: 255 }).notNull(),
+  brand: varchar("brand", { length: 255 }).notNull(),
   assetType: varchar("asset_type", { length: 100 }).notNull(),
   assetName: text("asset_name").notNull(),
   url: text("url").notNull(),
@@ -46,6 +52,7 @@ export const productAssets = pgTable("product_assets", {
 export const productDocuments = pgTable("product_documents", {
   id: varchar("id", { length: 255 }).primaryKey(),
   sku: varchar("sku", { length: 255 }).notNull(),
+  brand: varchar("brand", { length: 255 }).notNull(),
   documentType: varchar("document_type", { length: 100 }).notNull(),
   documentName: text("document_name").notNull(),
   url: text("url").notNull(),

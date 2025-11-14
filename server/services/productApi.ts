@@ -280,12 +280,12 @@ async function fetchProductFromExternalApi(sku: string, brand: string): Promise<
  * Get product details from database
  */
 export async function getProductDetails(sku: string, brand: string): Promise<ProductData | null> {
-  console.log(`Fetching product from database for SKU: ${sku}`);
+  console.log(`Fetching product from database for SKU: ${sku}, Brand: ${brand}`);
   
-  const { product, assets, documents } = await storage.getProductWithAssets(sku);
+  const { product, assets, documents } = await storage.getProductWithAssets(sku, brand);
   
   if (!product) {
-    console.log(`Product not found in database for SKU: ${sku}`);
+    console.log(`Product not found in database for SKU: ${sku}, Brand: ${brand}`);
     return null;
   }
 
