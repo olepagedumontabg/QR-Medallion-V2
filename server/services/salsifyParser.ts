@@ -331,5 +331,31 @@ export function parseSalsifyWebhook(payload: any, brand: string): ParsedProductD
     return parser.parseSalsifyExport(payload, brand);
   }
   
-  throw new Error("Invalid Salsify payload format. Expected array with header, attributes, digital_assets, and products sections.");
+  // Handle object format: {header: {...}, attributes: [...], digital_assets: [...], products: [...]}
+  if (typeof payload === 'object' && payload !== null) {
+    // Convert object format to array format
+    const arrayFormat: any[] = [];
+    
+    if (payload.header) {
+      arrayFormat.push({ header: payload.header });
+    }
+    
+    if (payload.attributes) {
+      arrayFormat.push({ attributes: payload.attributes });
+    }
+    
+    if (payload.digital_assets) {
+      arrayFormat.push({ digital_assets: payload.digital_assets });
+    }
+    
+    if (payload.products) {
+      arrayFormat.push({ products: payload.products });
+    }
+    
+    if (arrayFormat.length > 0) {
+      return parser.parseSalsifyExport(arrayFormat, brand);
+    }
+  }
+  
+  throw new Error("Invalid Salsify payload format. Expected array or object with header, attributes, digital_assets, and products sections.");
 }
