@@ -116,10 +116,18 @@ Preferred communication style: Simple, everyday language.
 - CSV parsing with validation and bulk insert operations
 - Admin interface for triggering manual imports and viewing import results
 - Salsify webhook integration (`/api/webhooks/salsify-import`):
+  - Accepts two payload formats:
+    1. Notification format (production): `{"product_feed_export_url": "https://...", "publication_status": "completed"}`
+       - Webhook automatically downloads JSON from provided URL
+       - Supports optional `brand` query parameter for filtering (e.g., `?key=xxx&brand=Neptune`)
+    2. Direct data format (testing/legacy): `{"data": [...], "brand": "Neptune"}`
+       - Accepts product data directly in payload
+       - Brand parameter optional in both payload and query string
   - Filters products by inheritance level (only "Sellable" products imported, "Base" products ignored)
   - Extracts brand from each product's "Brand" attribute field (not from webhook parameter)
   - Optional brand filter parameter to import only products matching a specific brand
   - Single JSON file can contain mixed-brand products - each imported with correct brand
+  - Error handling for download failures with 502 status and detailed error messages
 - Deterministic ID generation ensures import idempotency:
   - Product assets use pattern: `${sku}-${brand}-${assetType}`
   - Product documents use pattern: `${sku}-${brand}-${documentType}-${salsifyId || name}`
