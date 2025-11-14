@@ -116,6 +116,11 @@ Preferred communication style: Simple, everyday language.
 - CSV parsing with validation and bulk insert operations
 - Admin interface for triggering manual imports and viewing import results
 - Salsify webhook integration filters products by inheritance level (only "Sellable" products imported, "Base" products ignored)
+- Deterministic ID generation ensures import idempotency:
+  - Product assets use pattern: `${sku}-${brand}-${assetType}`
+  - Product documents use pattern: `${sku}-${brand}-${documentType}-${salsifyId || name}`
+  - Re-importing identical data updates existing records instead of creating duplicates
+  - Prevents constraint violations in high-throughput scenarios
 
 **Serial Number History Tracking**
 - Supports serial number reassignment: same serial can be mapped to different SKUs/brands over time
@@ -161,5 +166,6 @@ Preferred communication style: Simple, everyday language.
 - No external product API - all data sourced from PostgreSQL database
 - Product data imported via Salsify webhooks or FTP CSV imports
 - Service layer (productApi.ts) fetches from database only
-- Salsify parser supports arrays for document fields (Technical Drawing, Installation Guides, etc.)
+- Salsify parser supports arrays for document fields (Technical Drawing, Installation Guides, Tech Data Sheet, etc.)
 - Multiple documents of the same type are all imported and displayed
+- Supported Salsify fields include: Short Product Name, Product Category, UPC (displayed in Product Specifications), Tech Data Sheet (downloadable document), plus all standard attributes stored in JSONB column
