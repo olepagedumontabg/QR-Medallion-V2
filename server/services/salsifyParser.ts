@@ -197,7 +197,7 @@ export class SalsifyParser {
         const assetData = this.resolveAssetReference(value, key);
         if (assetData) {
           assets.push({
-            id: `${sku}-${key}-${Date.now()}`,
+            id: `${sku}-${brand}-${key}`,
             sku,
             brand,
             assetType: key,
@@ -211,7 +211,7 @@ export class SalsifyParser {
         const docDataArray = this.resolveAssetReferences(value, key);
         for (const docData of docDataArray) {
           documents.push({
-            id: `${sku}-${key}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+            id: `${sku}-${brand}-${key}-${docData.salsifyId || docData.name}`,
             sku,
             brand,
             documentType: key,
