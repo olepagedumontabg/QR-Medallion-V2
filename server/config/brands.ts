@@ -51,6 +51,15 @@ export const brandConfig: Record<string, BrandInfo> = {
     headerColor: "#2c3e50",
     maintenanceUrl: "https://dreamline.com/product-maintenance",
     warrantyPageUrl: "https://dreamline.com/warranty"
+  },
+  Aquatic: {
+    name: "Aquatic",
+    logo: "https://res.cloudinary.com/american-bath-group/image/upload/v1626191095/abg-graphics/logos/aquatic/aquatic-logo/aquatic-09-4c.png",
+    phone: "1-800-945-2726",
+    email: "support@aquaticbath.com",
+    headerColor: "#FFFFFF",
+    maintenanceUrl: "https://aquaticbath.com/product-maintenance",
+    warrantyPageUrl: "https://aquaticbath.com/warranty"
   }
 };
 
