@@ -43,7 +43,7 @@ export const brandConfig: Record<string, BrandInfo> = {
       { field: 'sku', param: 'maax___model' }
     ]
   },
-  DreamLine: {
+  Dreamline: {
     name: "Dreamline",
     logo: "https://res.cloudinary.com/american-bath-group/image/upload/v1744654351/websites-product-info-and-content/dreamline/content/common/logo/dreamline-logo-white.png",
     phone: "1-866-731-8378",
