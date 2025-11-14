@@ -1,8 +1,16 @@
 import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import ProductDetail from "@/components/ProductDetail";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
+
+type WarrantyFormField = 'name' | 'sku' | 'brand' | 'description';
+
+interface WarrantyFormFieldMapping {
+  field: WarrantyFormField;
+  param: string;
+}
 
 interface BrandInfo {
   name: string;
@@ -10,6 +18,10 @@ interface BrandInfo {
   phone: string;
   email: string;
   headerColor: string;
+  maintenanceUrl: string;
+  warrantyPageUrl?: string;
+  warrantyFormUrl?: string;
+  warrantyFormMappings?: WarrantyFormFieldMapping[];
 }
 
 interface ProductData {
@@ -18,13 +30,15 @@ interface ProductData {
   sku: string;
   brand: string;
   brandInfo: BrandInfo | null;
+  brandWebsiteUrl?: string | null;
   price?: string;
   images: string[];
   description: string;
   specifications: Array<{ label: string; value: string }>;
+  sectionedSpecifications: Record<string, Array<{ label: string; value: string }>>;
   features: string[];
-  guides: Array<{ name: string; type: string; size: string }>;
-  specSheets: Array<{ name: string; type: string; size: string }>;
+  guides: Array<{ name: string; type: string; size: string; url: string }>;
+  specSheets: Array<{ name: string; type: string; size: string; url: string }>;
 }
 
 export default function ProductPage() {
@@ -36,6 +50,14 @@ export default function ProductPage() {
     queryKey: ["/api/products", serialNumber],
     enabled: !!serialNumber,
   });
+
+  useEffect(() => {
+    if (product) {
+      document.title = `${product.name} | ${product.brand}`;
+    } else {
+      document.title = "Product Lookup";
+    }
+  }, [product]);
 
   if (isLoading) {
     return (
