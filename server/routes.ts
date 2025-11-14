@@ -128,12 +128,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Unauthorized" });
       }
 
-      const bodySchema = z.object({
+      // Detect payload format: notification (with download URL) or direct data
+      const notificationSchema = z.object({
+        product_feed_export_url: z.string().url(),
+        publication_status: z.string().optional(),
+      });
+
+      const directDataSchema = z.object({
         brand: z.string().optional(),
         data: z.any(),
       });
 
-      const { brand, data } = bodySchema.parse(req.body);
+      let data: any;
+      let brand: string | undefined;
+
+      // Try parsing as notification first
+      const notificationResult = notificationSchema.safeParse(req.body);
+      
+      if (notificationResult.success) {
+        // Notification format - download JSON from URL
+        console.log(`Salsify webhook notification received, downloading from: ${notificationResult.data.product_feed_export_url}`);
+        
+        const downloadResponse = await fetch(notificationResult.data.product_feed_export_url);
+        
+        if (!downloadResponse.ok) {
+          console.error(`Failed to download Salsify export: ${downloadResponse.status} ${downloadResponse.statusText}`);
+          return res.status(502).json({ 
+            error: "Failed to download product data",
+            details: `HTTP ${downloadResponse.status}: ${downloadResponse.statusText}`
+          });
+        }
+
+        const downloadedData = await downloadResponse.json();
+        data = downloadedData;
+        brand = req.query.brand as string | undefined;
+        
+        console.log(`Successfully downloaded product data from Salsify`);
+      } else {
+        // Direct data format (legacy/testing)
+        const directResult = directDataSchema.parse(req.body);
+        data = directResult.data;
+        brand = directResult.brand;
+        
+        console.log(`Processing direct data payload (legacy/testing mode)`);
+      }
 
       console.log(`Starting Salsify import${brand ? ` for brand filter: ${brand}` : ' (all brands)'}`);
       const startTime = Date.now();
