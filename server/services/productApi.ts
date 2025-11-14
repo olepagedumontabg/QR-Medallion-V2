@@ -6,6 +6,7 @@ import { fieldMapping, assetFields, documentFields } from "../config/fieldMappin
 export interface ProductData {
   id: string;
   name: string;
+  fullName: string;
   sku: string;
   brand: string;
   brandInfo: BrandInfo | null;
@@ -88,6 +89,7 @@ function transformProductData(
   return {
     id: '',
     name: attributes['Short Product Name'] || productRecord.productName,
+    fullName: productRecord.productName,
     sku: productRecord.sku,
     brand,
     brandInfo,

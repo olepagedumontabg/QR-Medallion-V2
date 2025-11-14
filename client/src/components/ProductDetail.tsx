@@ -31,6 +31,7 @@ interface BrandInfo {
 interface ProductData {
   id: string;
   name: string;
+  fullName: string;
   sku: string;
   brand: string;
   brandInfo: BrandInfo | null;
@@ -104,7 +105,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
       // Get the value from the product based on the field name
       switch (mapping.field) {
         case 'name':
-          value = product.name;
+          value = product.fullName;
           break;
         case 'sku':
           value = product.sku;
@@ -164,7 +165,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                 <img
                   key={index}
                   src={image}
-                  alt={`${product.name} - View ${index + 1}`}
+                  alt={`${product.fullName} - View ${index + 1}`}
                   className="w-full aspect-square object-cover select-none flex-shrink-0"
                   data-testid={index === currentImageIndex ? "img-product" : `img-product-${index}`}
                   draggable="false"
@@ -197,7 +198,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
         {/* Product Info */}
         <div className="px-6 space-y-6">
           <h1 className="text-xl font-semibold" data-testid="text-product-name">
-            {product.name}
+            {product.fullName}
           </h1>
 
           {/* Product Details Grid */}
