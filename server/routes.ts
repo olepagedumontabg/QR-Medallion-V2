@@ -129,23 +129,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const bodySchema = z.object({
-        brand: z.string(),
+        brand: z.string().optional(),
         data: z.any(),
       });
 
       const { brand, data } = bodySchema.parse(req.body);
 
-      console.log(`Starting Salsify import for brand: ${brand}`);
+      console.log(`Starting Salsify import${brand ? ` for brand filter: ${brand}` : ' (all brands)'}`);
       const startTime = Date.now();
 
-      const parsedData = parseSalsifyWebhook(data, brand);
+      const parsedData = parseSalsifyWebhook(data, brand || '');
 
       await storage.importProductData(parsedData);
 
       const duration = Date.now() - startTime;
 
       console.log(`Salsify import completed in ${duration}ms:`, {
-        brand,
+        brandFilter: brand || 'all',
         productsImported: parsedData.products.length,
         assetsImported: parsedData.assets.length,
         documentsImported: parsedData.documents.length,

@@ -115,7 +115,11 @@ Preferred communication style: Simple, everyday language.
 - FTP connection supports secure/insecure modes with configurable credentials
 - CSV parsing with validation and bulk insert operations
 - Admin interface for triggering manual imports and viewing import results
-- Salsify webhook integration filters products by inheritance level (only "Sellable" products imported, "Base" products ignored)
+- Salsify webhook integration (`/api/webhooks/salsify-import`):
+  - Filters products by inheritance level (only "Sellable" products imported, "Base" products ignored)
+  - Extracts brand from each product's "Brand" attribute field (not from webhook parameter)
+  - Optional brand filter parameter to import only products matching a specific brand
+  - Single JSON file can contain mixed-brand products - each imported with correct brand
 - Deterministic ID generation ensures import idempotency:
   - Product assets use pattern: `${sku}-${brand}-${assetType}`
   - Product documents use pattern: `${sku}-${brand}-${documentType}-${salsifyId || name}`

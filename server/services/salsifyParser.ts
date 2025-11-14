@@ -90,7 +90,7 @@ export class SalsifyParser {
     }
   }
 
-  private parseProducts(products: SalsifyProduct[], brand: string): ParsedProductData {
+  private parseProducts(products: SalsifyProduct[], brandFilter: string): ParsedProductData {
     const result: ParsedProductData = {
       products: [],
       assets: [],
@@ -118,18 +118,30 @@ export class SalsifyParser {
         continue;
       }
 
+      const productBrand = this.extractBrand(mergedData);
+      
+      if (!productBrand) {
+        console.warn(`Product ${product["salsify:id"]} has no Brand, skipping`);
+        continue;
+      }
+
+      if (brandFilter && brandFilter !== productBrand) {
+        console.log(`Skipping product ${product["salsify:id"]} - brand ${productBrand} doesn't match filter ${brandFilter}`);
+        continue;
+      }
+
       const productName = this.extractProductName(mergedData);
       const { attributes, assets, documents } = this.extractFieldsAndAssets(
         mergedData,
         sku,
-        brand
+        productBrand
       );
 
       result.products.push({
         sku,
         salsifyId: product["salsify:id"],
         parentId: product["salsify:parent_id"] || null,
-        brand,
+        brand: productBrand,
         productName,
         attributes,
       });
@@ -159,6 +171,10 @@ export class SalsifyParser {
 
   private extractSKU(product: SalsifyProduct): string | null {
     return product["Sellable Part Number"] || product["salsify:id"] || null;
+  }
+
+  private extractBrand(product: SalsifyProduct): string | null {
+    return product["Brand"] || null;
   }
 
   private extractProductName(product: SalsifyProduct): string {
