@@ -87,7 +87,7 @@ function transformProductData(
 
   return {
     id: '',
-    name: productRecord.productName,
+    name: attributes['Short Product Name'] || productRecord.productName,
     sku: productRecord.sku,
     brand,
     brandInfo,
