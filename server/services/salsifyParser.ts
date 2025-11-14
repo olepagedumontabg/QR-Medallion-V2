@@ -121,7 +121,8 @@ export class SalsifyParser {
       const productName = this.extractProductName(mergedData);
       const { attributes, assets, documents } = this.extractFieldsAndAssets(
         mergedData,
-        sku
+        sku,
+        brand
       );
 
       result.products.push({
@@ -176,7 +177,8 @@ export class SalsifyParser {
 
   private extractFieldsAndAssets(
     product: SalsifyProduct,
-    sku: string
+    sku: string,
+    brand: string
   ): {
     attributes: Record<string, any>;
     assets: InsertProductAsset[];
@@ -197,6 +199,7 @@ export class SalsifyParser {
           assets.push({
             id: `${sku}-${key}-${Date.now()}`,
             sku,
+            brand,
             assetType: key,
             assetName: assetData.name,
             url: assetData.url,
@@ -210,6 +213,7 @@ export class SalsifyParser {
           documents.push({
             id: `${sku}-${key}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
             sku,
+            brand,
             documentType: key,
             documentName: docData.name,
             url: docData.url,

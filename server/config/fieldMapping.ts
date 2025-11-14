@@ -4,6 +4,7 @@ export interface FieldMapping {
 
 export const fieldMapping: FieldMapping = {
   "Product Specifications": [
+    "UPC",
     "Product Length (in.)",
     "Product Width (in.)",
     "Product Height (in.)",
@@ -32,6 +33,7 @@ export const assetFields = [
 export const documentFields = [
   "Installation Guides",
   "Technical Drawing",
+  "Tech Data Sheet",
   "Warranty Documentation",
   "Care Instructions",
   "Specification Sheet",
