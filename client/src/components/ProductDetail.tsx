@@ -19,6 +19,7 @@ interface WarrantyFormFieldMapping {
 interface BrandInfo {
   name: string;
   logo: string;
+  favicon: string;
   phone: string;
   email: string;
   headerColor: string;

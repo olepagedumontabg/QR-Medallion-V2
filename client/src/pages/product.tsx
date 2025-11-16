@@ -15,6 +15,7 @@ interface WarrantyFormFieldMapping {
 interface BrandInfo {
   name: string;
   logo: string;
+  favicon: string;
   phone: string;
   email: string;
   headerColor: string;
@@ -27,6 +28,7 @@ interface BrandInfo {
 interface ProductData {
   id: string;
   name: string;
+  fullName: string;
   sku: string;
   brand: string;
   brandInfo: BrandInfo | null;
@@ -54,8 +56,25 @@ export default function ProductPage() {
   useEffect(() => {
     if (product) {
       document.title = `${product.name} | ${product.brand}`;
+      
+      // Update favicon based on brand
+      if (product.brandInfo?.favicon) {
+        let link = document.querySelector("link[rel~='icon']") as HTMLLinkElement;
+        if (!link) {
+          link = document.createElement('link');
+          link.rel = 'icon';
+          document.head.appendChild(link);
+        }
+        link.href = product.brandInfo.favicon;
+      }
     } else {
       document.title = "Product Lookup";
+      
+      // Reset to default favicon when no product is loaded
+      const link = document.querySelector("link[rel~='icon']") as HTMLLinkElement;
+      if (link) {
+        link.href = "/favicon.png";
+      }
     }
   }, [product]);
 

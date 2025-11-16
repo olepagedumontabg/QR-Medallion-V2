@@ -10,6 +10,7 @@ export interface WarrantyFormFieldMapping {
 export interface BrandInfo {
   name: string;
   logo: string;
+  favicon: string;
   phone: string;
   email: string;
   headerColor: string;
@@ -23,6 +24,7 @@ export const brandConfig: Record<string, BrandInfo> = {
   Neptune: {
     name: "Neptune",
     logo: "https://assets-us-01.kc-usercontent.com:443/931a268f-1a39-00d6-4333-52fed69876ac/2a7c5340-65a0-4582-9739-6849fffb8fef/produits-neptune-white.svg",
+    favicon: "/neptune-favicon.ico",
     phone: "1-866-463-7886",
     email: "info@produitsneptune.com",
     headerColor: "#97D700",
@@ -32,6 +34,7 @@ export const brandConfig: Record<string, BrandInfo> = {
   Maax: {
     name: "Maax",
     logo: "https://res.cloudinary.com/american-bath-group/image/upload/v1626460181/abg-graphics/logos/maax/maax-logo/png/maax-en-slogan-white.png",
+    favicon: "/maax-favicon.ico",
     phone: "1-877-438-6229",
     email: "support@maax.com",
     headerColor: "#000000",
@@ -46,6 +49,7 @@ export const brandConfig: Record<string, BrandInfo> = {
   Dreamline: {
     name: "Dreamline",
     logo: "https://res.cloudinary.com/american-bath-group/image/upload/v1744654351/websites-product-info-and-content/dreamline/content/common/logo/dreamline-logo-white.png",
+    favicon: "/favicon.ico",
     phone: "1-866-731-8378",
     email: "support@dreamline.com",
     headerColor: "#2c3e50",
@@ -55,6 +59,7 @@ export const brandConfig: Record<string, BrandInfo> = {
   Aquatic: {
     name: "Aquatic",
     logo: "https://res.cloudinary.com/american-bath-group/image/upload/v1626191095/abg-graphics/logos/aquatic/aquatic-logo/aquatic-09-4c.png",
+    favicon: "/favicon.ico",
     phone: "1-800-945-2726",
     email: "support@aquaticbath.com",
     headerColor: "#FFFFFF",
