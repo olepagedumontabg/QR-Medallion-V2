@@ -59,7 +59,7 @@ export const brandConfig: Record<string, BrandInfo> = {
   Aquatic: {
     name: "Aquatic",
     logo: "https://res.cloudinary.com/american-bath-group/image/upload/v1626191095/abg-graphics/logos/aquatic/aquatic-logo/aquatic-09-4c.png",
-    favicon: "/favicon.ico",
+    favicon: "https://res.cloudinary.com/american-bath-group/image/upload/v1763320174/websites-product-info-and-content/qr-medallion/favicons/aquatic-favicon.ico",
     phone: "1-800-945-2726",
     email: "support@aquaticbath.com",
     headerColor: "#FFFFFF",
