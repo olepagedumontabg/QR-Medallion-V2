@@ -200,11 +200,11 @@ export default function AdminPage() {
         </div>
       </header>
 
-      <div className="container mx-auto p-4 md:p-6 lg:p-8 max-w-2xl md:max-w-4xl lg:max-w-5xl">
-        <Card className="mt-6 md:mt-8">
+      <div className="container mx-auto p-4 max-w-4xl">
+        <Card className="mt-6">
           <CardHeader>
-            <CardTitle className="text-2xl md:text-3xl">Serial Number Import</CardTitle>
-            <CardDescription className="md:text-base">
+            <CardTitle>Serial Number Import</CardTitle>
+            <CardDescription>
               Import serial number to SKU mappings from FTP or CSV
             </CardDescription>
           </CardHeader>
