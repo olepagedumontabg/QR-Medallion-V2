@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Download, Upload, Database, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
+import { Download, Upload, Database, AlertCircle, CheckCircle2, Loader2, FileUp } from 'lucide-react';
 
 interface ImportResult {
   success: boolean;
@@ -19,8 +19,10 @@ interface ImportResult {
 
 export default function AdminPage() {
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [ftpLoading, setFtpLoading] = useState(false);
   const [csvLoading, setCsvLoading] = useState(false);
+  const [fileLoading, setFileLoading] = useState(false);
   const [lastResult, setLastResult] = useState<ImportResult | null>(null);
 
   const [ftpConfig, setFtpConfig] = useState({
@@ -33,6 +35,7 @@ export default function AdminPage() {
   });
 
   const [csvContent, setCsvContent] = useState('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const handleFtpImport = async () => {
     if (!ftpConfig.host || !ftpConfig.user || !ftpConfig.password) {
@@ -133,6 +136,61 @@ export default function AdminPage() {
     }
   };
 
+  const handleFileImport = async () => {
+    if (!selectedFile) {
+      toast({
+        title: 'No File Selected',
+        description: 'Please select a CSV file to import',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setFileLoading(true);
+    try {
+      const csvContent = await selectedFile.text();
+
+      const response = await fetch('/api/admin/import-serial-mappings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ csvContent }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
+        throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      const result: ImportResult = await response.json();
+      setLastResult(result);
+
+      if (result.success) {
+        toast({
+          title: 'Import Successful',
+          description: `Imported ${result.recordsImported} serial mappings`,
+        });
+        setSelectedFile(null);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
+      } else {
+        toast({
+          title: 'Import Failed',
+          description: result.errors?.join(', ') || 'Unknown error',
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
+      toast({
+        title: 'Import Error',
+        description: error instanceof Error ? error.message : 'Unknown error occurred',
+        variant: 'destructive',
+      });
+    } finally {
+      setFileLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <header className="bg-black text-white h-16 flex items-center px-4">
@@ -151,17 +209,68 @@ export default function AdminPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Tabs defaultValue="ftp" className="w-full">
-              <TabsList className="grid w-full grid-cols-2">
+            <Tabs defaultValue="file" className="w-full">
+              <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="file" data-testid="tab-file">
+                  <FileUp className="w-4 h-4 mr-2" />
+                  File Upload
+                </TabsTrigger>
+                <TabsTrigger value="csv" data-testid="tab-csv">
+                  <Upload className="w-4 h-4 mr-2" />
+                  CSV Paste
+                </TabsTrigger>
                 <TabsTrigger value="ftp" data-testid="tab-ftp">
                   <Download className="w-4 h-4 mr-2" />
                   FTP Import
                 </TabsTrigger>
-                <TabsTrigger value="csv" data-testid="tab-csv">
-                  <Upload className="w-4 h-4 mr-2" />
-                  CSV Upload
-                </TabsTrigger>
               </TabsList>
+
+              <TabsContent value="file" className="space-y-4">
+                <div className="grid gap-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="file-input">Select CSV File</Label>
+                    <div className="border-2 border-dashed rounded-lg p-6 text-center hover:border-primary/50 transition-colors cursor-pointer"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <input
+                        ref={fileInputRef}
+                        id="file-input"
+                        type="file"
+                        accept=".csv"
+                        className="hidden"
+                        data-testid="input-file"
+                        onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                      />
+                      <FileUp className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                      <p className="text-sm font-medium">
+                        {selectedFile ? selectedFile.name : 'Click to select a CSV file'}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Required columns: serial_number, sku, brand, date_scanned
+                      </p>
+                    </div>
+                  </div>
+
+                  <Button
+                    data-testid="button-file-import"
+                    onClick={handleFileImport}
+                    disabled={fileLoading || !selectedFile}
+                    className="w-full"
+                  >
+                    {fileLoading ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Importing...
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="mr-2 h-4 w-4" />
+                        Import from File
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </TabsContent>
 
               <TabsContent value="ftp" className="space-y-4">
                 <div className="grid gap-4">
@@ -258,6 +367,7 @@ export default function AdminPage() {
               </TabsContent>
 
               <TabsContent value="csv" className="space-y-4">
+                <p className="text-sm text-muted-foreground mb-4">For importing products from Salsify or manual CSV content</p>
                 <div className="grid gap-4">
                   <div className="grid gap-2">
                     <Label htmlFor="csv-content">CSV Content</Label>

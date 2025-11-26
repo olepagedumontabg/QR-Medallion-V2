@@ -8,6 +8,94 @@ import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
+  // Parse CSV for serial mappings with header mapping
+  function parseSerialMappingsCsv(csvContent: string) {
+    const lines = csvContent.split('\n').filter(line => line.trim());
+    if (lines.length < 2) {
+      throw new Error('CSV must contain at least a header row and one data row');
+    }
+
+    // Parse header row
+    const headerLine = lines[0];
+    const headers = headerLine.split(',').map(h => h.trim().toLowerCase());
+    
+    const requiredColumns = ['serial_number', 'sku', 'brand'];
+    const missingColumns = requiredColumns.filter(col => !headers.includes(col));
+    if (missingColumns.length > 0) {
+      throw new Error(`Missing required columns: ${missingColumns.join(', ')}`);
+    }
+
+    // Parse data rows
+    const records: any[] = [];
+    for (let i = 1; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (!line) continue;
+
+      const values = line.split(',').map(v => v.trim());
+      const record: any = {};
+      
+      headers.forEach((header, index) => {
+        if (requiredColumns.includes(header)) {
+          record[header] = values[index] || '';
+        }
+      });
+
+      // Validate required fields
+      if (!record.serial_number || !record.sku || !record.brand) {
+        throw new Error(`Row ${i}: Missing required fields (serial_number, sku, brand)`);
+      }
+
+      // Parse date_scanned if present
+      const dateIndex = headers.indexOf('date_scanned');
+      const dateValue = dateIndex >= 0 ? values[dateIndex] : null;
+      const dateScanned = dateValue ? new Date(dateValue) : new Date();
+
+      records.push({
+        serialNumber: record.serial_number,
+        sku: record.sku,
+        brand: record.brand,
+        dateScanned,
+      });
+    }
+
+    return records;
+  }
+
+  // Serial mapping upload endpoint (accepts CSV content in request body)
+  app.post("/api/admin/import-serial-mappings", async (req, res) => {
+    try {
+      const bodySchema = z.object({
+        csvContent: z.string(),
+      });
+
+      const { csvContent } = bodySchema.parse(req.body);
+      const mappings = parseSerialMappingsCsv(csvContent);
+
+      if (mappings.length === 0) {
+        return res.status(400).json({ error: 'No valid records found in CSV' });
+      }
+
+      const imported = await storage.createSerialMappingsBulk(mappings);
+
+      res.json({
+        success: true,
+        recordsProcessed: mappings.length,
+        recordsImported: imported,
+        errors: [],
+        timestamp: new Date().toISOString(),
+      });
+    } catch (error) {
+      console.error('Error importing serial mappings:', error);
+      res.status(400).json({
+        success: false,
+        recordsProcessed: 0,
+        recordsImported: 0,
+        errors: [error instanceof Error ? error.message : 'Unknown error'],
+        timestamp: new Date().toISOString(),
+      });
+    }
+  });
+  
   // Serial lookup endpoint
   app.get("/api/products/:serialNumber", async (req, res) => {
     try {
