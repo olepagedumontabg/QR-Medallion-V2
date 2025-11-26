@@ -20,12 +20,12 @@ export default function SerialLookup({ onLookup }: SerialLookupProps) {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-      <Card className="w-full max-w-md p-8 space-y-6">
+      <Card className="w-full max-w-md md:max-w-lg lg:max-w-xl p-8 md:p-10 space-y-6">
         <div className="space-y-2 text-center">
-          <h1 className="text-3xl font-bold tracking-tight" data-testid="text-title">
+          <h1 className="text-3xl md:text-4xl font-bold tracking-tight" data-testid="text-title">
             Product Lookup
           </h1>
-          <p className="text-muted-foreground" data-testid="text-subtitle">
+          <p className="text-muted-foreground md:text-base" data-testid="text-subtitle">
             Enter a serial number to view product details
           </p>
         </div>

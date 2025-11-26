@@ -130,28 +130,28 @@ export default function ProductDetail({ product }: ProductDetailProps) {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-md mx-auto bg-card shadow-lg min-h-screen">
+    <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="max-w-md md:max-w-2xl lg:max-w-3xl w-full mx-auto bg-card shadow-lg min-h-screen md:rounded-lg md:min-h-auto">
         {/* Header */}
         <div 
-          className="text-white py-3 px-6 flex items-center justify-center"
+          className="text-white py-3 md:py-4 px-6 flex items-center justify-center"
           style={{ backgroundColor: product.brandInfo?.headerColor || '#000000' }}
         >
-          <div className="h-10 flex items-center" data-testid="header-logo">
+          <div className="h-10 md:h-12 flex items-center" data-testid="header-logo">
             {product.brandInfo?.logo ? (
               <img 
                 src={product.brandInfo.logo}
                 alt={product.brand}
-                className="h-10"
+                className="h-10 md:h-12"
               />
             ) : (
-              <span className="text-lg font-semibold">{product.brand}</span>
+              <span className="text-lg md:text-xl font-semibold">{product.brand}</span>
             )}
           </div>
         </div>
 
         {/* Image Gallery */}
-        <div className="p-4">
+        <div className="p-4 md:p-6">
           <div 
             className="bg-background rounded-lg overflow-hidden touch-pan-y relative"
             onTouchStart={onTouchStart}
@@ -197,13 +197,13 @@ export default function ProductDetail({ product }: ProductDetailProps) {
         </div>
 
         {/* Product Info */}
-        <div className="px-6 space-y-6">
-          <h1 className="text-xl font-semibold" data-testid="text-product-name">
+        <div className="px-6 md:px-8 space-y-6 md:space-y-8">
+          <h1 className="text-xl md:text-2xl font-semibold" data-testid="text-product-name">
             {product.fullName}
           </h1>
 
           {/* Product Details Grid */}
-          <div className="grid grid-cols-2 gap-y-3 text-sm">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-y-3 md:gap-y-4 text-sm md:text-base">
             <div className="text-muted-foreground">SKU:</div>
             <div className="font-medium text-right" data-testid="text-sku">
               {product.sku}
@@ -237,7 +237,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
           )}
 
           {/* Accordion Menu */}
-          <Accordion type="single" collapsible className="w-full pb-8">
+          <Accordion type="single" collapsible className="w-full pb-8 md:pb-12">
             {/* Dynamically render sections from sectionedSpecifications */}
             {Object.entries(product.sectionedSpecifications).map(([sectionName, specs]) => {
               const Icon = sectionIcons[sectionName] || Tag;
@@ -252,11 +252,11 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>
-                    <div className="space-y-3 pt-2">
+                    <div className="space-y-3 md:space-y-4 pt-2">
                       {specs.map((spec, index) => (
                         <div
                           key={index}
-                          className="grid grid-cols-2 gap-4 text-sm"
+                          className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6 text-sm md:text-base"
                           data-testid={`spec-row-${sectionId}-${index}`}
                         >
                           <div className="text-muted-foreground">{formatFieldLabel(spec.label)}:</div>
