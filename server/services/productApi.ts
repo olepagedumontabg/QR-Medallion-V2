@@ -2,6 +2,50 @@ import { storage } from "../storage";
 import { getBrandInfo, type BrandInfo } from "../config/brands";
 import { fieldMapping, assetFields, documentFields } from "../config/fieldMapping";
 
+/**
+ * Transform a Cloudinary URL to force download with fl_attachment parameter
+ * @param url - Original Cloudinary URL
+ * @param filename - Filename to use for download
+ * @returns Transformed URL with fl_attachment
+ */
+function addCloudinaryAttachment(url: string, filename: string): string {
+  if (!url) return url;
+  
+  // Skip if already has fl_attachment
+  if (url.includes('fl_attachment')) {
+    return url;
+  }
+  
+  // Check if this is a Cloudinary URL
+  if (!url.includes('res.cloudinary.com') || !url.includes('/upload/')) {
+    return url;
+  }
+  
+  // Derive filename from URL if not provided
+  let downloadFilename = filename;
+  if (!downloadFilename) {
+    // Extract filename from the URL's last path segment
+    const urlPath = url.split('/').pop() || '';
+    downloadFilename = urlPath.split('?')[0]; // Remove query params
+  }
+  
+  // Clean the filename for use in fl_attachment parameter
+  // Cloudinary expects alphanumeric, hyphens, underscores only
+  // Keep the base name (without extension for the parameter, extension will come from the actual file)
+  const cleanFilename = downloadFilename
+    .replace(/\.[^/.]+$/, '') // Remove file extension (Cloudinary adds it automatically)
+    .replace(/\s+/g, '-')     // Replace spaces with hyphens
+    .replace(/[^a-zA-Z0-9-_]/g, '-') // Replace special characters with hyphens
+    .replace(/-+/g, '-')      // Collapse multiple hyphens
+    .replace(/^-|-$/g, '');   // Remove leading/trailing hyphens
+  
+  // Use a fallback if filename is empty after cleaning
+  const finalFilename = cleanFilename || 'document';
+  
+  // Insert fl_attachment after /upload/
+  return url.replace('/upload/', `/upload/fl_attachment:${finalFilename}/`);
+}
+
 // Product data structure matching frontend expectations
 export interface ProductData {
   id: string;
@@ -68,23 +112,30 @@ function transformProductData(
     .map((asset) => asset.sourceUrl || asset.url);
 
   // Categorize documents: Installation Guides go to guides, all other configured types go to specSheets
+  // Display name uses documentType (e.g., "Technical Drawing"), URL uses fl_attachment with documentName for download filename
   const guides = documents
     .filter((doc) => doc.documentType === 'Installation Guides')
-    .map((doc) => ({
-      name: doc.documentName,
-      type: 'PDF',
-      size: 'N/A',
-      url: doc.sourceUrl || doc.url,
-    }));
+    .map((doc) => {
+      const originalUrl = doc.sourceUrl || doc.url;
+      return {
+        name: doc.documentType,
+        type: 'PDF',
+        size: 'N/A',
+        url: addCloudinaryAttachment(originalUrl, doc.documentName),
+      };
+    });
 
   const specSheets = documents
     .filter((doc) => doc.documentType !== 'Installation Guides' && documentFields.includes(doc.documentType))
-    .map((doc) => ({
-      name: doc.documentName,
-      type: 'PDF',
-      size: 'N/A',
-      url: doc.sourceUrl || doc.url,
-    }));
+    .map((doc) => {
+      const originalUrl = doc.sourceUrl || doc.url;
+      return {
+        name: doc.documentType,
+        type: 'PDF',
+        size: 'N/A',
+        url: addCloudinaryAttachment(originalUrl, doc.documentName),
+      };
+    });
 
   return {
     id: '',

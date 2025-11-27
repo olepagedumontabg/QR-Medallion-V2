@@ -370,20 +370,18 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                   <AccordionContent>
                     <div className="flex flex-col items-start gap-3 pt-2 pb-4">
                       {[...(product.guides || []), ...(product.specSheets || [])].map((file, index) => {
-                        const downloadUrl = `/api/download?url=${encodeURIComponent(file.url)}&filename=${encodeURIComponent(file.name)}`;
                         return (
                           <a
                             key={index}
-                            href={downloadUrl}
-                            // Changed to flex, w-full, and justify-between to push items to edges
+                            href={file.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
                             className="flex w-full items-center justify-between p-1 -m-1 rounded-md hover:bg-muted/50 transition-colors"
                             data-testid={`document-file-${index}`}
                           >
-                            {/* Wrapped name in span to keep the underline style specific to the text */}
                             <span className="text-base font-medium text-foreground underline decoration-2 decoration-black underline-offset-2 text-left">
                               {file.name}
                             </span>
-                            {/* File type with margin-left (ml-4) for spacing and shrink-0 to prevent wrapping */}
                             <span className="text-muted-foreground text-xs ml-4 shrink-0">
                               ({file.type})
                             </span>
