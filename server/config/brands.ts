@@ -29,7 +29,11 @@ export const brandConfig: Record<string, BrandInfo> = {
     email: "info@produitsneptune.com",
     headerColor: "#97D700",
     maintenanceUrl: "https://produitsneptune.com/services/product-maintenance",
-    warrantyPageUrl: "https://produitsneptune.com/services/warranty"
+    warrantyPageUrl: "https://produitsneptune.com/services/warranty",
+    warrantyFormUrl: "https://produitsneptune.com/contact-us/general-inquiry",
+    warrantyFormMappings: [
+      { field: 'name', param: 'neptune___general_inquiry___product' },
+      { field: 'sku', param: 'neptune___part_request___model' }
   },
   Maax: {
     name: "Maax",
