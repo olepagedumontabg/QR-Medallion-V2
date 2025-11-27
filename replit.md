@@ -78,10 +78,22 @@ Preferred communication style: Simple, everyday language.
 - Queries always filter by both sku AND brand
 
 **API Cache Table**
-- Composite primary key: (sku, brand)
-- Fields: `sku`, `brand`, `product_data` (JSONB), `cached_at`, `expires_at`
+- Composite primary key: (sku, brand, locale)
+- Fields: `sku`, `brand`, `locale`, `product_data` (JSONB), `cached_at`, `expires_at`
 - Time-to-live (TTL) based expiration for automatic cache invalidation
-- Cache is brand-scoped to prevent cross-brand data leakage
+- Cache is brand-scoped AND locale-scoped to prevent cross-brand and cross-locale data leakage
+
+**Products Localized Table**
+- Composite primary key: (sku, brand, locale)
+- Fields: `sku`, `brand`, `locale`, `product_name`, `attributes` (JSONB), `updated_at`
+- Stores translated product names and attributes for each supported locale
+- Child table to products - references master product by (sku, brand)
+
+**Product Documents Localized Table**
+- Primary key: `id`
+- Fields: `id`, `sku`, `brand`, `locale`, `document_type`, `document_name`, `url`, `source_url`, `salsify_id`, `created_at`
+- Stores translated document names and locale-specific document URLs
+- Child table to product_documents - allows same document type to have different translations per locale
 
 **Schema Management**
 - Drizzle Kit for migrations and schema synchronization
@@ -184,3 +196,14 @@ Preferred communication style: Simple, everyday language.
 - Salsify parser supports arrays for document fields (Technical Drawing, Installation Guides, Tech Data Sheet, etc.)
 - Multiple documents of the same type are all imported and displayed
 - Supported Salsify fields include: Short Product Name, Product Category, UPC (displayed in Product Specifications), Tech Data Sheet (downloadable document), plus all standard attributes stored in JSONB column
+
+**Multi-Language Localization**
+- Supports three locales: en-US (English US), en-CA (English Canada), fr-CA (French Canada)
+- Translation child-table strategy: master tables (products, product_documents) remain locale-neutral
+- Companion tables (products_localized, product_documents_localized) store translations with (sku, brand, locale) composite key
+- Locale fallback chain implemented in storage layer: fr-CA → en-CA → en-US (recursive lookup)
+- Salsify webhook accepts `?locale=` query parameter to specify import language (defaults to en-US)
+- Frontend locale context (use-locale.tsx) with LocaleSelector component for manual language switching
+- API endpoints accept `?locale=` query parameter for locale-specific data retrieval
+- Cache layer includes locale in composite key (sku, brand, locale) to prevent cross-locale contamination
+- UI translation labels stored in localized tables, with fallback to base locale content
