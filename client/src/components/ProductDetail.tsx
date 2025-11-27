@@ -149,23 +149,25 @@ export default function ProductDetail({ product }: ProductDetailProps) {
 
       {/* Header */}
       <div 
-        className="text-white py-4 px-6 lg:py-0 lg:h-[100px] flex items-center justify-between shrink-0 w-full z-20 relative transition-all"
+        className="text-white py-4 px-6 lg:py-0 lg:h-[100px] flex items-center justify-center shrink-0 w-full z-20 relative transition-all"
         style={{ backgroundColor: product.brandInfo?.headerColor || '#000000' }}
       >
-        <div className="flex-1" />
-        <div className="h-10 lg:h-14 flex items-center transition-all" data-testid="header-logo">
-          {product.brandInfo?.logo ? (
-            <img 
-              src={product.brandInfo.logo}
-              alt={product.brand}
-              className="h-full object-contain"
-            />
-          ) : (
-            <span className="text-xl lg:text-3xl font-semibold">{product.brand}</span>
-          )}
-        </div>
-        <div className="flex-1 flex justify-end">
-          <LocaleSelector />
+        <div className="flex items-center justify-between w-full xl:max-w-screen-xl">
+          <div className="flex-1" />
+          <div className="h-10 lg:h-14 flex items-center transition-all" data-testid="header-logo">
+            {product.brandInfo?.logo ? (
+              <img 
+                src={product.brandInfo.logo}
+                alt={product.brand}
+                className="h-full object-contain"
+              />
+            ) : (
+              <span className="text-xl lg:text-3xl font-semibold">{product.brand}</span>
+            )}
+          </div>
+          <div className="flex-1 flex justify-end">
+            <LocaleSelector />
+          </div>
         </div>
       </div>
 
