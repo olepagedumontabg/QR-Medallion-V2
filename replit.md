@@ -206,4 +206,11 @@ Preferred communication style: Simple, everyday language.
 - Frontend locale context (use-locale.tsx) with LocaleSelector component for manual language switching
 - API endpoints accept `?locale=` query parameter for locale-specific data retrieval
 - Cache layer includes locale in composite key (sku, brand, locale) to prevent cross-locale contamination
-- UI translation labels stored in localized tables, with fallback to base locale content
+
+**UI Translation System**
+- Lightweight custom translation hook (client/src/hooks/use-locale.tsx) - no heavy i18n library dependencies
+- Static UI strings stored in client/src/lib/translations.ts with flat, typed keys for type safety
+- useTranslation() hook returns t() function that maps keys to locale-specific strings
+- All UI elements translate when locale changes: section headers, labels, link text, error messages, loading states
+- Accessibility attributes (aria-labels, alt text) also translate for complete localization
+- LocaleSelector component shows short codes (EN-US, EN-CA, FR-CA) with full translated labels in dropdown
