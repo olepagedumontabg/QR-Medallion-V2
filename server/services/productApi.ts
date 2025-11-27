@@ -342,14 +342,24 @@ export async function getProductDetails(
   console.log(`Fetching product from database for SKU: ${sku}, Brand: ${brand}, Locale: ${locale}`);
   
   // Use localized query which handles fallback automatically
-  const { product, assets, documents } = await storage.getProductWithAssetsLocalized(sku, brand, locale);
+  const { product, localizedProduct, assets, documents } = await storage.getProductWithAssetsLocalized(sku, brand, locale);
   
   if (!product) {
     console.log(`Product not found in database for SKU: ${sku}, Brand: ${brand}`);
     return null;
   }
 
-  return transformProductData(product, assets, documents, brand);
+  // Use localized product for name and attributes if available, otherwise use base product
+  const productForTransform = {
+    ...(product as any),
+    productName: localizedProduct?.productName || product.productName,
+    attributes: {
+      ...(product.attributes as any || {}),
+      ...(localizedProduct?.attributes || {})
+    }
+  };
+
+  return transformProductData(productForTransform, assets, documents, brand);
 }
 
 /**
