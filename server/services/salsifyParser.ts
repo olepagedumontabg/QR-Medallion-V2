@@ -1,4 +1,12 @@
-import type { InsertProduct, InsertProductAsset, InsertProductDocument } from "@shared/schema";
+import type { 
+  InsertProduct, 
+  InsertProductAsset, 
+  InsertProductDocument,
+  InsertProductLocalized,
+  InsertProductDocumentLocalized,
+  SupportedLocale,
+} from "@shared/schema";
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "@shared/schema";
 import { documentFields, assetFields } from "../config/fieldMapping";
 
 interface SalsifyHeader {
@@ -43,9 +51,19 @@ interface ParsedProductData {
   documents: InsertProductDocument[];
 }
 
+interface ParsedLocalizedProductData extends ParsedProductData {
+  localizedProducts: InsertProductLocalized[];
+  localizedDocuments: InsertProductDocumentLocalized[];
+}
+
 export class SalsifyParser {
   private digitalAssetMap: Map<string, SalsifyDigitalAsset> = new Map();
   private attributeMetadata: Map<string, SalsifyAttribute> = new Map();
+  private locale: SupportedLocale;
+
+  constructor(locale: SupportedLocale = DEFAULT_LOCALE) {
+    this.locale = locale;
+  }
 
   parseSalsifyExport(jsonData: any[], brand: string): ParsedProductData {
     const result: ParsedProductData = {
@@ -72,6 +90,41 @@ export class SalsifyParser {
         result.products.push(...parsed.products);
         result.assets.push(...parsed.assets);
         result.documents.push(...parsed.documents);
+      }
+    }
+
+    return result;
+  }
+
+  parseSalsifyExportLocalized(jsonData: any[], brand: string): ParsedLocalizedProductData {
+    const result: ParsedLocalizedProductData = {
+      products: [],
+      assets: [],
+      documents: [],
+      localizedProducts: [],
+      localizedDocuments: [],
+    };
+
+    for (const section of jsonData) {
+      if (section.header) {
+        continue;
+      }
+
+      if (section.attributes) {
+        this.buildAttributeMetadata(section.attributes);
+      }
+
+      if (section.digital_assets) {
+        this.buildDigitalAssetMap(section.digital_assets);
+      }
+
+      if (section.products) {
+        const parsed = this.parseProductsLocalized(section.products, brand);
+        result.products.push(...parsed.products);
+        result.assets.push(...parsed.assets);
+        result.documents.push(...parsed.documents);
+        result.localizedProducts.push(...parsed.localizedProducts);
+        result.localizedDocuments.push(...parsed.localizedDocuments);
       }
     }
 
@@ -153,6 +206,100 @@ export class SalsifyParser {
     return result;
   }
 
+  private parseProductsLocalized(products: SalsifyProduct[], brandFilter: string): ParsedLocalizedProductData {
+    const result: ParsedLocalizedProductData = {
+      products: [],
+      assets: [],
+      documents: [],
+      localizedProducts: [],
+      localizedDocuments: [],
+    };
+
+    const productMap = new Map<string, SalsifyProduct>();
+    for (const product of products) {
+      productMap.set(product["salsify:id"], product);
+    }
+
+    for (const product of products) {
+      const inheritanceLevel = product["salsify:data_inheritance_hierarchy_level_id"];
+      if (inheritanceLevel !== "Sellable") {
+        console.log(`Skipping non-Sellable product (level: ${inheritanceLevel}): ${product["salsify:id"]}`);
+        continue;
+      }
+      
+      const mergedData = this.mergeParentData(product, productMap);
+      const sku = this.extractSKU(mergedData);
+      
+      if (!sku) {
+        console.warn(`Product ${product["salsify:id"]} has no SKU, skipping`);
+        continue;
+      }
+
+      const productBrand = this.extractBrand(mergedData);
+      
+      if (!productBrand) {
+        console.warn(`Product ${product["salsify:id"]} has no Brand, skipping`);
+        continue;
+      }
+
+      if (brandFilter && brandFilter !== productBrand) {
+        console.log(`Skipping product ${product["salsify:id"]} - brand ${productBrand} doesn't match filter ${brandFilter}`);
+        continue;
+      }
+
+      // Extract default locale product name and attributes (for master tables)
+      const productName = this.extractProductName(mergedData);
+      const { attributes, assets, documents } = this.extractFieldsAndAssets(
+        mergedData,
+        sku,
+        productBrand
+      );
+
+      // Add to master product table (uses en-US as default)
+      result.products.push({
+        sku,
+        salsifyId: product["salsify:id"],
+        parentId: product["salsify:parent_id"] || null,
+        brand: productBrand,
+        productName,
+        attributes,
+      });
+
+      result.assets.push(...assets);
+      result.documents.push(...documents);
+
+      // Extract localized product name and attributes for the specified locale
+      const localizedProductName = this.extractProductNameForLocale(mergedData, this.locale);
+      const localizedAttributes = this.extractAttributesForLocale(mergedData, this.locale);
+      
+      // Only add localized entry if it has locale-specific data
+      if (localizedProductName !== productName || Object.keys(localizedAttributes).length > 0) {
+        result.localizedProducts.push({
+          sku,
+          brand: productBrand,
+          locale: this.locale,
+          productName: localizedProductName,
+          attributes: { ...attributes, ...localizedAttributes },
+        });
+      } else if (this.locale !== DEFAULT_LOCALE) {
+        // Even if same as default, store it for the locale if not default
+        result.localizedProducts.push({
+          sku,
+          brand: productBrand,
+          locale: this.locale,
+          productName: localizedProductName,
+          attributes,
+        });
+      }
+
+      // Extract localized documents
+      const localizedDocs = this.extractLocalizedDocuments(mergedData, sku, productBrand, this.locale);
+      result.localizedDocuments.push(...localizedDocs);
+    }
+
+    return result;
+  }
+
   private mergeParentData(
     product: SalsifyProduct,
     productMap: Map<string, SalsifyProduct>
@@ -189,6 +336,107 @@ export class SalsifyParser {
     }
     
     return "Unknown Product";
+  }
+
+  private extractProductNameForLocale(product: SalsifyProduct, locale: SupportedLocale): string {
+    const nameField = product["Product Name"];
+    
+    if (typeof nameField === "string") {
+      return nameField;
+    }
+    
+    if (typeof nameField === "object" && nameField !== null) {
+      // Try requested locale first, then fall back to en-US
+      return nameField[locale] || nameField["en-US"] || Object.values(nameField)[0] || "Unknown Product";
+    }
+    
+    return "Unknown Product";
+  }
+
+  private extractAttributesForLocale(product: SalsifyProduct, locale: SupportedLocale): Record<string, any> {
+    const localizedAttributes: Record<string, any> = {};
+    
+    for (const [key, value] of Object.entries(product)) {
+      if (key.startsWith("salsify:") || this.isAssetField(key) || this.isDocumentField(key)) {
+        continue;
+      }
+      
+      // Check if value is locale object
+      if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+        if (value[locale] !== undefined) {
+          localizedAttributes[key] = value[locale];
+        }
+      }
+    }
+    
+    return localizedAttributes;
+  }
+
+  private extractLocalizedDocuments(
+    product: SalsifyProduct,
+    sku: string,
+    brand: string,
+    locale: SupportedLocale
+  ): InsertProductDocumentLocalized[] {
+    const localizedDocuments: InsertProductDocumentLocalized[] = [];
+    
+    for (const [key, value] of Object.entries(product)) {
+      if (!this.isDocumentField(key)) {
+        continue;
+      }
+      
+      // Check if value has locale-specific documents
+      if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+        // Try to get locale-specific document references
+        const localeValue = value[locale];
+        if (localeValue) {
+          const docDataArray = this.resolveAssetReferencesRaw(
+            Array.isArray(localeValue) ? localeValue : [localeValue]
+          );
+          
+          for (const docData of docDataArray) {
+            localizedDocuments.push({
+              id: `${sku}-${brand}-${locale}-${key}-${docData.salsifyId || docData.name}`,
+              sku,
+              brand,
+              locale,
+              documentType: key,
+              documentName: docData.name,
+              url: docData.url,
+              sourceUrl: docData.sourceUrl || null,
+              salsifyId: docData.salsifyId || null,
+            });
+          }
+        }
+      }
+    }
+    
+    return localizedDocuments;
+  }
+
+  private resolveAssetReferencesRaw(
+    assetIds: string[]
+  ): Array<{ name: string; url: string; sourceUrl?: string; salsifyId?: string }> {
+    const results: Array<{ name: string; url: string; sourceUrl?: string; salsifyId?: string }> = [];
+
+    for (const assetId of assetIds) {
+      if (!assetId) continue;
+      
+      const asset = this.digitalAssetMap.get(assetId);
+      if (!asset) {
+        console.warn(`Asset ${assetId} not found in digital_assets map`);
+        continue;
+      }
+
+      results.push({
+        name: asset["salsify:name"],
+        url: asset["salsify:url"],
+        sourceUrl: asset["salsify:source_url"],
+        salsifyId: asset["salsify:id"],
+      });
+    }
+
+    return results;
   }
 
   private extractFieldsAndAssets(
@@ -324,6 +572,28 @@ export class SalsifyParser {
   }
 }
 
+function convertPayloadToArrayFormat(payload: any): any[] {
+  const arrayFormat: any[] = [];
+  
+  if (payload.header) {
+    arrayFormat.push({ header: payload.header });
+  }
+  
+  if (payload.attributes) {
+    arrayFormat.push({ attributes: payload.attributes });
+  }
+  
+  if (payload.digital_assets) {
+    arrayFormat.push({ digital_assets: payload.digital_assets });
+  }
+  
+  if (payload.products) {
+    arrayFormat.push({ products: payload.products });
+  }
+  
+  return arrayFormat;
+}
+
 export function parseSalsifyWebhook(payload: any, brand: string): ParsedProductData {
   const parser = new SalsifyParser();
   
@@ -333,27 +603,31 @@ export function parseSalsifyWebhook(payload: any, brand: string): ParsedProductD
   
   // Handle object format: {header: {...}, attributes: [...], digital_assets: [...], products: [...]}
   if (typeof payload === 'object' && payload !== null) {
-    // Convert object format to array format
-    const arrayFormat: any[] = [];
-    
-    if (payload.header) {
-      arrayFormat.push({ header: payload.header });
-    }
-    
-    if (payload.attributes) {
-      arrayFormat.push({ attributes: payload.attributes });
-    }
-    
-    if (payload.digital_assets) {
-      arrayFormat.push({ digital_assets: payload.digital_assets });
-    }
-    
-    if (payload.products) {
-      arrayFormat.push({ products: payload.products });
-    }
-    
+    const arrayFormat = convertPayloadToArrayFormat(payload);
     if (arrayFormat.length > 0) {
       return parser.parseSalsifyExport(arrayFormat, brand);
+    }
+  }
+  
+  throw new Error("Invalid Salsify payload format. Expected array or object with header, attributes, digital_assets, and products sections.");
+}
+
+export function parseSalsifyWebhookLocalized(
+  payload: any, 
+  brand: string, 
+  locale: SupportedLocale
+): ParsedLocalizedProductData {
+  const parser = new SalsifyParser(locale);
+  
+  if (Array.isArray(payload)) {
+    return parser.parseSalsifyExportLocalized(payload, brand);
+  }
+  
+  // Handle object format
+  if (typeof payload === 'object' && payload !== null) {
+    const arrayFormat = convertPayloadToArrayFormat(payload);
+    if (arrayFormat.length > 0) {
+      return parser.parseSalsifyExportLocalized(arrayFormat, brand);
     }
   }
   

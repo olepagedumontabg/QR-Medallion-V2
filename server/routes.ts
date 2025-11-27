@@ -3,7 +3,8 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { lookupProductBySerial } from "./services/productApi";
 import { importFromFtp, importFromCsvString, type FtpConfig } from "./services/ftpImport";
-import { parseSalsifyWebhook } from "./services/salsifyParser";
+import { parseSalsifyWebhook, parseSalsifyWebhookLocalized } from "./services/salsifyParser";
+import { SUPPORTED_LOCALES, DEFAULT_LOCALE, type SupportedLocale } from "@shared/schema";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -200,6 +201,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Salsify webhook endpoint for product data imports
+  // Supports optional ?locale= query parameter (e.g., ?locale=fr-CA)
   app.post("/api/webhooks/salsify-import", async (req, res) => {
     try {
       const webhookSecret = process.env.SALSIFY_WEBHOOK_KEY;
@@ -215,6 +217,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.warn("Invalid webhook secret provided");
         return res.status(401).json({ error: "Unauthorized" });
       }
+
+      // Parse locale from query parameter, validate, and default to en-US
+      const localeParam = req.query.locale as string | undefined;
+      const locale: SupportedLocale = localeParam && SUPPORTED_LOCALES.includes(localeParam as SupportedLocale) 
+        ? (localeParam as SupportedLocale) 
+        : DEFAULT_LOCALE;
 
       // Detect payload format: notification (with download URL) or direct data
       const notificationSchema = z.object({
@@ -262,31 +270,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log(`Processing direct data payload (legacy/testing mode)`);
       }
 
-      console.log(`Starting Salsify import${brand ? ` for brand filter: ${brand}` : ' (all brands)'}`);
+      console.log(`Starting Salsify import${brand ? ` for brand filter: ${brand}` : ' (all brands)'}, locale: ${locale}`);
       const startTime = Date.now();
 
-      const parsedData = parseSalsifyWebhook(data, brand || '');
+      // Use localized parsing if locale is specified and not default
+      if (locale !== DEFAULT_LOCALE) {
+        const parsedData = parseSalsifyWebhookLocalized(data, brand || '', locale);
 
-      await storage.importProductData(parsedData);
+        await storage.importLocalizedProductData(parsedData);
 
-      const duration = Date.now() - startTime;
+        const duration = Date.now() - startTime;
 
-      console.log(`Salsify import completed in ${duration}ms:`, {
-        brandFilter: brand || 'all',
-        productsImported: parsedData.products.length,
-        assetsImported: parsedData.assets.length,
-        documentsImported: parsedData.documents.length,
-      });
+        console.log(`Salsify localized import completed in ${duration}ms:`, {
+          brandFilter: brand || 'all',
+          locale,
+          productsImported: parsedData.products.length,
+          localizedProductsImported: parsedData.localizedProducts.length,
+          assetsImported: parsedData.assets.length,
+          documentsImported: parsedData.documents.length,
+          localizedDocumentsImported: parsedData.localizedDocuments.length,
+        });
 
-      res.json({
-        success: true,
-        imported: {
-          products: parsedData.products.length,
-          assets: parsedData.assets.length,
-          documents: parsedData.documents.length,
-        },
-        duration_ms: duration,
-      });
+        res.json({
+          success: true,
+          locale,
+          imported: {
+            products: parsedData.products.length,
+            localizedProducts: parsedData.localizedProducts.length,
+            assets: parsedData.assets.length,
+            documents: parsedData.documents.length,
+            localizedDocuments: parsedData.localizedDocuments.length,
+          },
+          duration_ms: duration,
+        });
+      } else {
+        // Default behavior for en-US (non-localized)
+        const parsedData = parseSalsifyWebhook(data, brand || '');
+
+        await storage.importProductData(parsedData);
+
+        const duration = Date.now() - startTime;
+
+        console.log(`Salsify import completed in ${duration}ms:`, {
+          brandFilter: brand || 'all',
+          locale,
+          productsImported: parsedData.products.length,
+          assetsImported: parsedData.assets.length,
+          documentsImported: parsedData.documents.length,
+        });
+
+        res.json({
+          success: true,
+          locale,
+          imported: {
+            products: parsedData.products.length,
+            assets: parsedData.assets.length,
+            documents: parsedData.documents.length,
+          },
+          duration_ms: duration,
+        });
+      }
     } catch (error) {
       if (error instanceof z.ZodError) {
         console.error("Invalid webhook payload:", error.errors);
