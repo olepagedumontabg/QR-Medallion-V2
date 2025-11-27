@@ -104,7 +104,7 @@ export const translations: Translations = {
     imageOfCount: "of",
   },
   "fr-CA": {
-    sku: "UGS",
+    sku: "SKU",
     serialNumber: "Numéro de série",
     afterSaleService: "Service après-vente",
     email: "Courriel",
