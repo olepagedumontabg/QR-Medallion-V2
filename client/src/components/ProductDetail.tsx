@@ -1,4 +1,4 @@
-import { Phone, Mail, Tag, Shield, FileText, Wrench, Info, ChevronDown } from 'lucide-react';
+import { Phone, Mail, Tag, Shield, FileText, Wrench, Info, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import {
   Accordion,
@@ -78,7 +78,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
 
   const onTouchEnd = () => {
     if (!touchStart || !touchEnd) return;
-    
+
     const distance = touchStart - touchEnd;
     const isLeftSwipe = distance > minSwipeDistance;
     const isRightSwipe = distance < -minSwipeDistance;
@@ -91,302 +91,395 @@ export default function ProductDetail({ product }: ProductDetailProps) {
     }
   };
 
+  const nextImage = () => {
+    if (currentImageIndex < product.images.length - 1) setCurrentImageIndex(prev => prev + 1);
+  };
+  const prevImage = () => {
+    if (currentImageIndex > 0) setCurrentImageIndex(prev => prev - 1);
+  };
+
   const buildWarrantyFormUrl = (): string => {
     if (!product.brandInfo?.warrantyFormUrl) return '#';
-    
+
     const mappings = product.brandInfo.warrantyFormMappings;
     if (!mappings || mappings.length === 0) return product.brandInfo.warrantyFormUrl;
 
     const queryParams = new URLSearchParams();
-    
-    // Iterate through each field mapping and add to query string
+
     mappings.forEach(mapping => {
       let value: string | undefined;
-      
-      // Get the value from the product based on the field name
       switch (mapping.field) {
-        case 'name':
-          value = product.fullName;
-          break;
-        case 'sku':
-          value = product.sku;
-          break;
-        case 'brand':
-          value = product.brand;
-          break;
-        case 'description':
-          value = product.description;
-          break;
+        case 'name': value = product.fullName; break;
+        case 'sku': value = product.sku; break;
+        case 'brand': value = product.brand; break;
+        case 'description': value = product.description; break;
       }
-      
-      // Add to query params if value exists
-      if (value) {
-        queryParams.append(mapping.param, value);
-      }
+      if (value) queryParams.append(mapping.param, value);
     });
 
     const queryString = queryParams.toString();
     return queryString ? `${product.brandInfo.warrantyFormUrl}?${queryString}` : product.brandInfo.warrantyFormUrl;
   };
 
+  // Consistent link styling for Documents, Warranty, etc.
+  const linkStyles = "text-base font-medium text-foreground underline decoration-2 decoration-black underline-offset-2 hover:bg-muted/50 transition-colors p-1 -m-1 rounded-md inline-block text-left";
+
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-md mx-auto bg-card shadow-lg min-h-screen">
-        {/* Header */}
-        <div 
-          className="text-white py-3 px-6 flex items-center justify-center"
-          style={{ backgroundColor: product.brandInfo?.headerColor || '#000000' }}
-        >
-          <div className="h-10 flex items-center" data-testid="header-logo">
-            {product.brandInfo?.logo ? (
-              <img 
-                src={product.brandInfo.logo}
-                alt={product.brand}
-                className="h-10"
-              />
-            ) : (
-              <span className="text-lg font-semibold">{product.brand}</span>
+    <div className="flex flex-col min-h-screen md:h-screen bg-background w-full md:overflow-hidden">
+
+      {/* Header */}
+      <div 
+        className="text-white py-4 px-6 lg:py-0 lg:h-[100px] flex items-center justify-center shrink-0 w-full z-20 relative transition-all"
+        style={{ backgroundColor: product.brandInfo?.headerColor || '#000000' }}
+      >
+        <div className="h-10 lg:h-14 flex items-center transition-all" data-testid="header-logo">
+          {product.brandInfo?.logo ? (
+            <img 
+              src={product.brandInfo.logo}
+              alt={product.brand}
+              className="h-full object-contain"
+            />
+          ) : (
+            <span className="text-xl lg:text-3xl font-semibold">{product.brand}</span>
+          )}
+        </div>
+      </div>
+
+      {/* Main Split Layout */}
+      <div className="flex-1 md:grid md:grid-cols-2 md:overflow-hidden xl:max-w-screen-xl xl:mx-auto xl:w-full">
+
+        {/* LEFT COLUMN (Images) */}
+        <div className="bg-white md:border-r border-border md:overflow-y-auto lg:overflow-hidden md:p-4 lg:p-6 lg:flex lg:flex-col lg:items-center lg:justify-center">
+
+          {/* VIEW 1: TABLET PORTRAIT STACK */}
+          <div className="hidden md:block lg:hidden">
+             <div className="flex flex-col w-full gap-4">
+                {product.images.map((image, index) => (
+                  <div key={index} className="w-full relative border border-border/10">
+                     <div className="aspect-square w-full relative bg-white">
+                        <img
+                          src={image}
+                          alt={`${product.fullName} - View ${index + 1}`}
+                          className="absolute inset-0 w-full h-full object-center object-contain"
+                          loading={index === 0 ? "eager" : "lazy"}
+                        />
+                     </div>
+                  </div>
+                ))}
+             </div>
+          </div>
+
+          {/* VIEW 2: DESKTOP / TABLET LANDSCAPE CAROUSEL */}
+          <div className="hidden lg:flex flex-col gap-10 w-full h-full max-h-full min-h-0 justify-center items-center">
+             <div 
+               className="relative aspect-square w-full max-w-[calc(100vh-450px)] bg-white border border-border/10 rounded-lg group touch-pan-y"
+               onTouchStart={onTouchStart}
+               onTouchMove={onTouchMove}
+               onTouchEnd={onTouchEnd}
+             >
+                <img 
+                  src={product.images[currentImageIndex]} 
+                  alt="Product view" 
+                  className="w-full h-full object-contain p-2 select-none"
+                  draggable="false"
+                />
+
+                {/* Desktop Hover Arrows */}
+                <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                    {currentImageIndex > 0 && (
+                      <button 
+                        onClick={prevImage}
+                        className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/10 hover:bg-black/30 backdrop-blur-sm text-foreground p-2 rounded-full transition-colors z-10"
+                      >
+                        <ChevronLeft className="h-8 w-8" />
+                      </button>
+                    )}
+                    {currentImageIndex < product.images.length - 1 && (
+                      <button 
+                         onClick={nextImage}
+                         className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/10 hover:bg-black/30 backdrop-blur-sm text-foreground p-2 rounded-full transition-colors z-10"
+                      >
+                        <ChevronRight className="h-8 w-8" />
+                      </button>
+                    )}
+                </div>
+             </div>
+
+             {/* Thumbnails Row - Increased size */}
+             {product.images.length > 1 && (
+               <div className="flex gap-4 overflow-x-auto pb-2 px-1 w-full justify-center">
+                  {product.images.map((img, i) => (
+                    <button 
+                      key={i} 
+                      onClick={() => setCurrentImageIndex(i)}
+                      className={cn(
+                        "h-28 w-28 shrink-0 border-2 rounded-md overflow-hidden bg-white transition-all",
+                        currentImageIndex === i ? "border-primary opacity-100 ring-2 ring-primary/20" : "border-transparent opacity-60 hover:opacity-100"
+                      )}
+                    >
+                      <img src={img} className="w-full h-full object-contain p-1" alt={`Thumbnail ${i + 1}`} />
+                    </button>
+                  ))}
+               </div>
+             )}
+          </div>
+
+          {/* VIEW 3: MOBILE CAROUSEL */}
+          <div className="md:hidden p-4">
+            <div 
+              className="bg-background rounded-lg overflow-hidden touch-pan-y relative w-full aspect-square"
+              onTouchStart={onTouchStart}
+              onTouchMove={onTouchMove}
+              onTouchEnd={onTouchEnd}
+            >
+              <div 
+                className="flex h-full transition-transform duration-300 ease-out"
+                style={{ transform: `translateX(-${currentImageIndex * 100}%)` }}
+              >
+                {product.images.map((image, index) => (
+                  <div key={index} className="min-w-full h-full flex items-center justify-center bg-white">
+                    <img
+                      src={image}
+                      alt={`${product.fullName} - View ${index + 1}`}
+                      className="w-full h-full object-contain select-none"
+                      draggable="false"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Mobile Dots */}
+            {product.images.length > 1 && (
+              <div className="flex justify-center gap-2 mt-4">
+                {product.images.map((_, index) => (
+                  <button
+                    key={index}
+                    onClick={() => setCurrentImageIndex(index)}
+                    className={cn(
+                      "h-2 rounded-full transition-all",
+                      currentImageIndex === index
+                        ? "w-8 bg-foreground"
+                        : "w-2 bg-muted-foreground/30"
+                    )}
+                  />
+                ))}
+              </div>
             )}
           </div>
         </div>
 
-        {/* Image Gallery */}
-        <div className="p-4">
-          <div 
-            className="bg-background rounded-lg overflow-hidden touch-pan-y relative"
-            onTouchStart={onTouchStart}
-            onTouchMove={onTouchMove}
-            onTouchEnd={onTouchEnd}
-          >
-            <div 
-              className="flex transition-transform duration-300 ease-out"
-              style={{ transform: `translateX(-${currentImageIndex * 100}%)` }}
-            >
-              {product.images.map((image, index) => (
-                <img
-                  key={index}
-                  src={image}
-                  alt={`${product.fullName} - View ${index + 1}`}
-                  className="w-full aspect-square object-cover select-none flex-shrink-0"
-                  data-testid={index === currentImageIndex ? "img-product" : `img-product-${index}`}
-                  draggable="false"
-                />
-              ))}
+        {/* RIGHT COLUMN (Info) */}
+        <div className="p-4 lg:p-6 space-y-8 bg-background md:overflow-y-auto md:h-full">
+
+          <div className="space-y-6">
+            <h1 className="text-2xl md:text-3xl lg:text-4xl font-semibold leading-tight text-foreground" data-testid="text-product-name">
+              {product.fullName}
+            </h1>
+
+            {/* Combined Product Information Grid: SKU, Serial, Phone, Email */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-6 gap-x-4 text-sm border-y border-border py-6 bg-muted/5 rounded-sm">
+              {/* SKU */}
+              <div className="flex justify-between sm:block">
+                <span className="text-muted-foreground block mb-1">SKU</span>
+                <span className="font-medium text-base" data-testid="text-sku">{product.sku}</span>
+              </div>
+
+              {/* Serial */}
+              <div className="flex justify-between sm:block text-right sm:text-left">
+                <span className="text-muted-foreground block mb-1">Serial Number</span>
+                <span className="font-medium text-base" data-testid="text-serial">{product.id}</span>
+              </div>
+
+              {/* Phone */}
+              {product.brandInfo && (
+                 <div className="flex justify-between sm:block pt-2 sm:pt-0">
+                   <div className="text-muted-foreground mb-1 flex items-center gap-1.5">
+                      <Phone className="h-3.5 w-3.5" />
+                      <span>After-sale service</span>
+                   </div>
+                   <a 
+                      href={`tel:${product.brandInfo.phone}`}
+                      className="font-medium text-base underline decoration-2 decoration-black underline-offset-2 block"
+                   >
+                     {product.brandInfo.phone}
+                   </a>
+                 </div>
+              )}
+
+              {/* Email */}
+              {product.brandInfo && (
+                 <div className="flex justify-between sm:block text-right sm:text-left pt-2 sm:pt-0">
+                    <div className="text-muted-foreground mb-1 flex items-center justify-end sm:justify-start gap-1.5">
+                       <Mail className="h-3.5 w-3.5" />
+                       <span>Email</span>
+                    </div>
+                    <a 
+                       href={`mailto:${product.brandInfo.email}`}
+                       className="font-medium text-base underline decoration-2 decoration-black underline-offset-2 block break-all"
+                    >
+                      {product.brandInfo.email}
+                    </a>
+                 </div>
+              )}
             </div>
           </div>
-
-          {/* Image Navigation Dots */}
-          {product.images.length > 1 && (
-            <div className="flex justify-center gap-2 mt-4">
-              {product.images.map((_, index) => (
-                <button
-                  key={index}
-                  onClick={() => setCurrentImageIndex(index)}
-                  className={cn(
-                    "h-2 rounded-full transition-all",
-                    currentImageIndex === index
-                      ? "w-8 bg-foreground"
-                      : "w-2 bg-muted-foreground/30"
-                  )}
-                  data-testid={`button-dot-${index}`}
-                  aria-label={`View image ${index + 1}`}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Product Info */}
-        <div className="px-6 space-y-6">
-          <h1 className="text-xl font-semibold" data-testid="text-product-name">
-            {product.fullName}
-          </h1>
-
-          {/* Product Details Grid */}
-          <div className="grid grid-cols-2 gap-y-3 text-sm">
-            <div className="text-muted-foreground">SKU:</div>
-            <div className="font-medium text-right" data-testid="text-sku">
-              {product.sku}
-            </div>
-            <div className="text-muted-foreground">Serial Number:</div>
-            <div className="font-medium text-right" data-testid="text-serial">
-              {product.id}
-            </div>
-          </div>
-
-          {/* Contact Information */}
-          {product.brandInfo && (
-            <div className="space-y-3 pt-2">
-              <a
-                href={`tel:${product.brandInfo.phone}`}
-                className="flex items-center gap-2 text-sm text-foreground hover-elevate active-elevate-2 p-2 -m-2 rounded-md"
-                data-testid="link-phone"
-              >
-                <Phone className="h-4 w-4" />
-                <span className="underline">After-sale service: {product.brandInfo.phone}</span>
-              </a>
-              <a
-                href={`mailto:${product.brandInfo.email}`}
-                className="flex items-center gap-2 text-sm text-foreground hover-elevate active-elevate-2 p-2 -m-2 rounded-md"
-                data-testid="link-email"
-              >
-                <Mail className="h-4 w-4" />
-                <span className="underline">{product.brandInfo.email}</span>
-              </a>
-            </div>
-          )}
 
           {/* Accordion Menu */}
-          <Accordion type="single" collapsible className="w-full pb-8">
-            {/* Dynamically render sections from sectionedSpecifications */}
-            {Object.entries(product.sectionedSpecifications).map(([sectionName, specs]) => {
-              const Icon = sectionIcons[sectionName] || Tag;
-              const sectionId = sectionName.toLowerCase().replace(/\s+/g, '-');
-              
-              return (
-                <AccordionItem key={sectionName} value={sectionId} data-testid={`accordion-${sectionId}`}>
-                  <AccordionTrigger className="hover:no-underline">
+          <div className="w-full">
+            <Accordion type="single" collapsible className="w-full">
+              {Object.entries(product.sectionedSpecifications).map(([sectionName, specs]) => {
+                const Icon = sectionIcons[sectionName] || Tag;
+                const sectionId = sectionName.toLowerCase().replace(/\s+/g, '-');
+
+                return (
+                  <AccordionItem key={sectionName} value={sectionId} data-testid={`accordion-${sectionId}`} className="border-border">
+                    <AccordionTrigger className="hover:no-underline py-4 text-lg">
+                      <div className="flex items-center gap-3">
+                        <Icon className="h-5 w-5 text-muted-foreground" />
+                        <span>{sectionName}</span>
+                      </div>
+                    </AccordionTrigger>
+                    <AccordionContent>
+                      <div className="space-y-0 pt-2 pb-4">
+                        {specs.map((spec, index) => (
+                          <div
+                            key={index}
+                            className="flex justify-between py-3 px-2 text-sm border-b border-border/50 last:border-0 hover:bg-muted/30 transition-colors"
+                            data-testid={`spec-row-${sectionId}-${index}`}
+                          >
+                            <span className="text-muted-foreground font-medium">{formatFieldLabel(spec.label)}</span>
+                            <span className="text-right max-w-[60%]">{formatSpecValue(spec.label, spec.value)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+                );
+              })}
+
+              {/* Documents - Updated to remove boxes and stack links */}
+              {((product.guides && product.guides.length > 0) || (product.specSheets && product.specSheets.length > 0)) && (
+                <AccordionItem value="documents" data-testid="accordion-documents" className="border-border">
+                  <AccordionTrigger className="hover:no-underline py-4 text-lg">
                     <div className="flex items-center gap-3">
-                      <Icon className="h-5 w-5" />
-                      <span>{sectionName}</span>
+                      <FileText className="h-5 w-5 text-muted-foreground" />
+                      <span>Documents</span>
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>
-                    <div className="space-y-3 pt-2">
-                      {specs.map((spec, index) => (
-                        <div
-                          key={index}
-                          className="grid grid-cols-2 gap-4 text-sm"
-                          data-testid={`spec-row-${sectionId}-${index}`}
-                        >
-                          <div className="text-muted-foreground">{formatFieldLabel(spec.label)}:</div>
-                          <div className="text-right">{formatSpecValue(spec.label, spec.value)}</div>
-                        </div>
-                      ))}
+                    <div className="flex flex-col items-start gap-3 pt-2 pb-4">
+                      {[...(product.guides || []), ...(product.specSheets || [])].map((file, index) => {
+                        const downloadUrl = `/api/download?url=${encodeURIComponent(file.url)}&filename=${encodeURIComponent(file.name)}`;
+                        return (
+                          <a
+                            key={index}
+                            href={downloadUrl}
+                            // Changed to flex, w-full, and justify-between to push items to edges
+                            className="flex w-full items-center justify-between p-1 -m-1 rounded-md hover:bg-muted/50 transition-colors"
+                            data-testid={`document-file-${index}`}
+                          >
+                            {/* Wrapped name in span to keep the underline style specific to the text */}
+                            <span className="text-base font-medium text-foreground underline decoration-2 decoration-black underline-offset-2 text-left">
+                              {file.name}
+                            </span>
+                            {/* File type with margin-left (ml-4) for spacing and shrink-0 to prevent wrapping */}
+                            <span className="text-muted-foreground text-xs ml-4 shrink-0">
+                              ({file.type})
+                            </span>
+                          </a>
+                        );
+                      })}
                     </div>
                   </AccordionContent>
                 </AccordionItem>
-              );
-            })}
+              )}
 
-            {/* Documents Section - all documents from product_documents table */}
-            {((product.guides && product.guides.length > 0) || (product.specSheets && product.specSheets.length > 0)) && (
-              <AccordionItem value="documents" data-testid="accordion-documents">
-                <AccordionTrigger className="hover:no-underline">
-                  <div className="flex items-center gap-3">
-                    <FileText className="h-5 w-5" />
-                    <span>Documents</span>
-                  </div>
-                </AccordionTrigger>
-                <AccordionContent>
-                  <div className="space-y-2 pt-2">
-                    {[...(product.guides || []), ...(product.specSheets || [])].map((file, index) => {
-                      const downloadUrl = `/api/download?url=${encodeURIComponent(file.url)}&filename=${encodeURIComponent(file.name)}`;
-                      return (
+              {/* Warranty */}
+              {product.brandInfo && (product.brandInfo.warrantyPageUrl || product.brandInfo.warrantyFormUrl) && (
+                <AccordionItem value="warranty" data-testid="accordion-warranty" className="border-border">
+                  <AccordionTrigger className="hover:no-underline py-4 text-lg">
+                    <div className="flex items-center gap-3">
+                      <Shield className="h-5 w-5 text-muted-foreground" />
+                      <span>Warranty</span>
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <div className="flex flex-col items-start gap-3 pt-2 pb-4">
+                      {product.brandInfo.warrantyPageUrl && (
                         <a
-                          key={index}
-                          href={downloadUrl}
-                          className="flex items-center justify-between p-3 bg-muted/50 rounded-md hover-elevate active-elevate-2 block"
-                          data-testid={`document-file-${index}`}
+                          href={product.brandInfo.warrantyPageUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={linkStyles}
                         >
-                          <span className="text-sm">{file.name}</span>
-                          <span className="text-xs text-muted-foreground">{file.type}</span>
+                          View warranty information
                         </a>
-                      );
-                    })}
-                  </div>
-                </AccordionContent>
-              </AccordionItem>
-            )}
+                      )}
+                      {product.brandInfo.warrantyFormUrl && (
+                        <a
+                          href={buildWarrantyFormUrl()}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={linkStyles}
+                        >
+                          Submit warranty claim
+                        </a>
+                      )}
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              )}
 
-            {/* Warranty Section */}
-            {product.brandInfo && (product.brandInfo.warrantyPageUrl || product.brandInfo.warrantyFormUrl) && (
-              <AccordionItem value="warranty" data-testid="accordion-warranty">
-                <AccordionTrigger className="hover:no-underline">
-                  <div className="flex items-center gap-3">
-                    <Shield className="h-5 w-5" />
-                    <span>Warranty</span>
-                  </div>
-                </AccordionTrigger>
-                <AccordionContent>
-                  <div className="space-y-3 pt-2">
-                    {product.brandInfo.warrantyPageUrl && (
+              {/* Maintenance */}
+              {product.brandInfo && (
+                <AccordionItem value="maintenance" data-testid="accordion-maintenance" className="border-border">
+                  <AccordionTrigger className="hover:no-underline py-4 text-lg">
+                    <div className="flex items-center gap-3">
+                      <Wrench className="h-5 w-5 text-muted-foreground" />
+                      <span>Maintenance and Care</span>
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <div className="pt-2 pb-4">
                       <a
-                        href={product.brandInfo.warrantyPageUrl}
+                        href={product.brandInfo.maintenanceUrl || '#'}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-primary underline hover-elevate p-2 -m-2 rounded-md block"
-                        data-testid="link-warranty-page"
+                        className={linkStyles}
                       >
-                        View warranty information
+                        View maintenance and care instructions
                       </a>
-                    )}
-                    {product.brandInfo.warrantyFormUrl && (
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              )}
+
+              {/* Additional */}
+              {product.brandWebsiteUrl && (
+                <AccordionItem value="additional" data-testid="accordion-additional" className="border-border">
+                  <AccordionTrigger className="hover:no-underline py-4 text-lg">
+                    <div className="flex items-center gap-3">
+                      <Info className="h-5 w-5 text-muted-foreground" />
+                      <span>Additional Information</span>
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <div className="pt-2 pb-4">
                       <a
-                        href={buildWarrantyFormUrl()}
+                        href={product.brandWebsiteUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-primary underline hover-elevate p-2 -m-2 rounded-md block"
-                        data-testid="link-warranty-form"
+                        className={linkStyles}
                       >
-                        Submit warranty claim
+                        View product on website
                       </a>
-                    )}
-                  </div>
-                </AccordionContent>
-              </AccordionItem>
-            )}
-
-            {/* Maintenance and Care Section */}
-            {product.brandInfo && (
-              <AccordionItem value="maintenance" data-testid="accordion-maintenance">
-                <AccordionTrigger className="hover:no-underline">
-                  <div className="flex items-center gap-3">
-                    <Wrench className="h-5 w-5" />
-                    <span>Maintenance and Care</span>
-                  </div>
-                </AccordionTrigger>
-                <AccordionContent>
-                  <div className="pt-2">
-                    <a
-                      href={product.brandInfo.maintenanceUrl || '#'}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary underline hover-elevate p-2 -m-2 rounded-md inline-block"
-                      data-testid="link-maintenance"
-                    >
-                      View maintenance and care instructions
-                    </a>
-                  </div>
-                </AccordionContent>
-              </AccordionItem>
-            )}
-
-            {/* Additional Information - brand website link only (conditionally shown) */}
-            {product.brandWebsiteUrl && (
-              <AccordionItem value="additional" data-testid="accordion-additional">
-                <AccordionTrigger className="hover:no-underline">
-                  <div className="flex items-center gap-3">
-                    <Info className="h-5 w-5" />
-                    <span>Additional Information</span>
-                  </div>
-                </AccordionTrigger>
-                <AccordionContent>
-                  <div className="pt-2">
-                    <a
-                      href={product.brandWebsiteUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary underline hover-elevate p-2 -m-2 rounded-md inline-block"
-                      data-testid="link-product-page"
-                    >
-                      View product on website
-                    </a>
-                  </div>
-                </AccordionContent>
-              </AccordionItem>
-            )}
-          </Accordion>
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              )}
+            </Accordion>
+          </div>
         </div>
       </div>
     </div>
