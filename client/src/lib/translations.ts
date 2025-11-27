@@ -8,7 +8,7 @@ export const FIELD_NAME_TRANSLATIONS: Record<string, Record<SupportedLocale, str
   "Product Height": { "en-US": "Product Height", "en-CA": "Product Height", "fr-CA": "Hauteur du produit" },
   "Product Depth": { "en-US": "Product Depth", "en-CA": "Product Depth", "fr-CA": "Profondeur du produit" },
   "Color": { "en-US": "Color", "en-CA": "Colour", "fr-CA": "Couleur" },
-  "Material": { "en-US": "Material", "en-CA": "Material", "fr-CA": "Matériau" },
+  "Material": { "en-US": "Material", "en-CA": "Material", "fr-CA": "Matériel" },
   "Weight": { "en-US": "Weight", "en-CA": "Weight", "fr-CA": "Poids" },
   "Finish": { "en-US": "Finish", "en-CA": "Finish", "fr-CA": "Finition" },
   "Style": { "en-US": "Style", "en-CA": "Style", "fr-CA": "Style" },
