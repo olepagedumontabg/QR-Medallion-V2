@@ -113,8 +113,8 @@ export class MemStorage implements IStorage {
     return insertedCount;
   }
 
-  async getCachedProduct(sku: string, brand: string): Promise<ApiCache | undefined> {
-    const key = `${sku}|${brand}`;
+  async getCachedProduct(sku: string, brand: string, locale: SupportedLocale = DEFAULT_LOCALE): Promise<ApiCache | undefined> {
+    const key = `${sku}|${brand}|${locale}`;
     const cached = this.apiCache.get(key);
     if (!cached) return undefined;
     
@@ -128,13 +128,14 @@ export class MemStorage implements IStorage {
   }
 
   async setCachedProduct(cache: InsertApiCache): Promise<ApiCache> {
-    const key = `${cache.sku}|${cache.brand}`;
-    const apiCache: ApiCache = {
+    const key = `${cache.sku}|${cache.brand}|${cache.locale || DEFAULT_LOCALE}`;
+    const apiCacheEntry: ApiCache = {
       ...cache,
+      locale: cache.locale || DEFAULT_LOCALE,
       cachedAt: new Date(),
     };
-    this.apiCache.set(key, apiCache);
-    return apiCache;
+    this.apiCache.set(key, apiCacheEntry);
+    return apiCacheEntry;
   }
 
   async clearExpiredCache(): Promise<void> {
@@ -318,17 +319,25 @@ class DbStorage implements IStorage {
     return result.length;
   }
 
-  async getCachedProduct(sku: string, brand: string): Promise<ApiCache | undefined> {
+  async getCachedProduct(sku: string, brand: string, locale: SupportedLocale = DEFAULT_LOCALE): Promise<ApiCache | undefined> {
     const [result] = await db
       .select()
       .from(apiCache)
-      .where(and(eq(apiCache.sku, sku), eq(apiCache.brand, brand)))
+      .where(and(
+        eq(apiCache.sku, sku), 
+        eq(apiCache.brand, brand),
+        eq(apiCache.locale, locale)
+      ))
       .limit(1);
     
     if (!result) return undefined;
     
     if (new Date() > result.expiresAt) {
-      await db.delete(apiCache).where(and(eq(apiCache.sku, sku), eq(apiCache.brand, brand)));
+      await db.delete(apiCache).where(and(
+        eq(apiCache.sku, sku), 
+        eq(apiCache.brand, brand),
+        eq(apiCache.locale, locale)
+      ));
       return undefined;
     }
     
@@ -336,11 +345,15 @@ class DbStorage implements IStorage {
   }
 
   async setCachedProduct(cache: InsertApiCache): Promise<ApiCache> {
+    const cacheWithLocale = {
+      ...cache,
+      locale: cache.locale || DEFAULT_LOCALE,
+    };
     const [result] = await db
       .insert(apiCache)
-      .values(cache)
+      .values(cacheWithLocale)
       .onConflictDoUpdate({
-        target: [apiCache.sku, apiCache.brand],
+        target: [apiCache.sku, apiCache.brand, apiCache.locale],
         set: {
           productData: cache.productData,
           cachedAt: new Date(),

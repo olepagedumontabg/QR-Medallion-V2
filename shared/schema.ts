@@ -32,11 +32,12 @@ export const serialMappings = pgTable("serial_mappings", {
 export const apiCache = pgTable("api_cache", {
   sku: varchar("sku", { length: 255 }).notNull(),
   brand: varchar("brand", { length: 255 }).notNull(),
+  locale: varchar("locale", { length: 10 }).notNull().default('en-US'),
   productData: jsonb("product_data").notNull(),
   cachedAt: timestamp("cached_at").defaultNow().notNull(),
   expiresAt: timestamp("expires_at").notNull(),
 }, (table) => [
-  primaryKey({ columns: [table.sku, table.brand] }),
+  primaryKey({ columns: [table.sku, table.brand, table.locale] }),
 ]);
 
 export const products = pgTable("products", {
