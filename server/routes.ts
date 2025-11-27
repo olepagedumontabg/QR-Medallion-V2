@@ -97,7 +97,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  // Serial lookup endpoint
+  // Serial lookup endpoint - supports optional ?locale= query parameter
   app.get("/api/products/:serialNumber", async (req, res) => {
     try {
       const { serialNumber } = req.params;
@@ -106,7 +106,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Serial number is required" });
       }
 
-      const product = await lookupProductBySerial(serialNumber.trim());
+      // Parse locale from query parameter, validate, and default to en-US
+      const localeParam = req.query.locale as string | undefined;
+      const locale: SupportedLocale = localeParam && SUPPORTED_LOCALES.includes(localeParam as SupportedLocale) 
+        ? (localeParam as SupportedLocale) 
+        : DEFAULT_LOCALE;
+
+      const product = await lookupProductBySerial(serialNumber.trim(), locale);
       
       if (!product) {
         return res.status(404).json({ error: "Product not found" });

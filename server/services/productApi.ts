@@ -1,6 +1,7 @@
 import { storage } from "../storage";
 import { getBrandInfo, type BrandInfo } from "../config/brands";
 import { fieldMapping, assetFields, documentFields } from "../config/fieldMapping";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@shared/schema";
 
 /**
  * Transform a Cloudinary URL to force download with fl_attachment parameter
@@ -330,12 +331,18 @@ async function fetchProductFromExternalApi(sku: string, brand: string): Promise<
 }
 
 /**
- * Get product details from database
+ * Get product details from database with optional locale support
+ * When locale is provided, returns localized content with fallback chain (fr-CA → en-CA → en-US)
  */
-export async function getProductDetails(sku: string, brand: string): Promise<ProductData | null> {
-  console.log(`Fetching product from database for SKU: ${sku}, Brand: ${brand}`);
+export async function getProductDetails(
+  sku: string, 
+  brand: string, 
+  locale: SupportedLocale = DEFAULT_LOCALE
+): Promise<ProductData | null> {
+  console.log(`Fetching product from database for SKU: ${sku}, Brand: ${brand}, Locale: ${locale}`);
   
-  const { product, assets, documents } = await storage.getProductWithAssets(sku, brand);
+  // Use localized query which handles fallback automatically
+  const { product, assets, documents } = await storage.getProductWithAssetsLocalized(sku, brand, locale);
   
   if (!product) {
     console.log(`Product not found in database for SKU: ${sku}, Brand: ${brand}`);
@@ -346,17 +353,20 @@ export async function getProductDetails(sku: string, brand: string): Promise<Pro
 }
 
 /**
- * Look up product by serial number
+ * Look up product by serial number with optional locale support
  */
-export async function lookupProductBySerial(serialNumber: string): Promise<ProductData | null> {
+export async function lookupProductBySerial(
+  serialNumber: string, 
+  locale: SupportedLocale = DEFAULT_LOCALE
+): Promise<ProductData | null> {
   // Get serial mapping from database
   const mapping = await storage.getSerialMapping(serialNumber);
   if (!mapping) {
     return null;
   }
 
-  // Get product details (with caching)
-  const productData = await getProductDetails(mapping.sku, mapping.brand);
+  // Get product details with locale (with caching)
+  const productData = await getProductDetails(mapping.sku, mapping.brand, locale);
   if (!productData) {
     return null;
   }
