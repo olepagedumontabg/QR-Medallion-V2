@@ -349,17 +349,10 @@ export async function getProductDetails(
     return null;
   }
 
-  // Use localized product for name and attributes if available, otherwise use base product
-  const productForTransform = {
-    ...(product as any),
-    productName: localizedProduct?.productName || product.productName,
-    attributes: {
-      ...(product.attributes as any || {}),
-      ...(localizedProduct?.attributes || {})
-    }
-  };
+  // Use localized product if available, otherwise use base product
+  const productToUse = localizedProduct || product;
 
-  return transformProductData(productForTransform, assets, documents, brand);
+  return transformProductData(productToUse as any, assets, documents, brand);
 }
 
 /**
