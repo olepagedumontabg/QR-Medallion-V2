@@ -7,7 +7,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { cn } from '@/lib/utils';
-import { formatFieldLabel, formatSpecValue } from '@/lib/formatters';
+import { formatFieldLabel, formatSpecValue, formatDocumentType } from '@/lib/formatters';
 
 type WarrantyFormField = 'name' | 'sku' | 'brand' | 'description';
 
@@ -278,7 +278,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
             </h1>
 
             {/* Combined Product Information Grid: SKU, Serial, Phone, Email */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-6 gap-x-4 text-sm border-y border-border py-6 bg-muted/5 rounded-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2 sm:gap-y-6 gap-x-4 text-sm border-y border-border py-6 bg-muted/5 rounded-sm">
               {/* SKU */}
               <div className="flex justify-between sm:block">
                 <span className="text-muted-foreground block mb-1">SKU</span>
@@ -291,9 +291,9 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                 <span className="font-medium text-base" data-testid="text-serial">{product.id}</span>
               </div>
 
-              {/* Phone */}
+              {/* Phone - Removed pt-2 */}
               {product.brandInfo && (
-                 <div className="flex justify-between sm:block pt-2 sm:pt-0">
+                 <div className="flex justify-between sm:block">
                    <div className="text-muted-foreground mb-1 flex items-center gap-1.5">
                       <Phone className="h-3.5 w-3.5" />
                       <span>After-sale service</span>
@@ -307,9 +307,9 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                  </div>
               )}
 
-              {/* Email */}
+              {/* Email - Removed pt-2 */}
               {product.brandInfo && (
-                 <div className="flex justify-between sm:block text-right sm:text-left pt-2 sm:pt-0">
+                 <div className="flex justify-between sm:block text-right sm:text-left">
                     <div className="text-muted-foreground mb-1 flex items-center justify-end sm:justify-start gap-1.5">
                        <Mail className="h-3.5 w-3.5" />
                        <span>Email</span>
@@ -370,20 +370,22 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                   <AccordionContent>
                     <div className="flex flex-col items-start gap-3 pt-2 pb-4">
                       {[...(product.guides || []), ...(product.specSheets || [])].map((file, index) => {
+                        const downloadUrl = `/api/download?url=${encodeURIComponent(file.url)}&filename=${encodeURIComponent(file.name)}`;
                         return (
                           <a
                             key={index}
-                            href={file.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                            href={downloadUrl}
+                            // Changed to flex, w-full, and justify-between to push items to edges
                             className="flex w-full items-center justify-between p-1 -m-1 rounded-md hover:bg-muted/50 transition-colors"
                             data-testid={`document-file-${index}`}
                           >
+                            {/* Wrapped name in span to keep the underline style specific to the text */}
                             <span className="text-base font-medium text-foreground underline decoration-2 decoration-black underline-offset-2 text-left">
                               {file.name}
                             </span>
+                            {/* File type with margin-left (ml-4) for spacing and shrink-0 to prevent wrapping */}
                             <span className="text-muted-foreground text-xs ml-4 shrink-0">
-                              ({file.type})
+                              ({formatDocumentType(file.type)})
                             </span>
                           </a>
                         );

@@ -76,3 +76,23 @@ export function formatSpecValue(label: string, value: string): string {
   }
   return value;
 }
+
+/**
+ * Convert plural document type names to singular form
+ * Examples: "Installation Guides" → "Installation Guide", "Technical Drawings" → "Technical Drawing"
+ */
+export function formatDocumentType(documentType: string): string {
+  // Mapping of plural Salsify field names to singular display names
+  const pluralToSingular: Record<string, string> = {
+    'Installation Guides': 'Installation Guide',
+    'Technical Drawings': 'Technical Drawing',
+    'Tech Data Sheets': 'Tech Data Sheet',
+    'Specification Sheets': 'Specification Sheet',
+    'User Manuals': 'User Manual',
+    'Quick Start Guides': 'Quick Start Guide',
+    'Safety Information': 'Safety Information',
+    'Warranty Information': 'Warranty Information',
+  };
+
+  return pluralToSingular[documentType] || documentType;
+}
