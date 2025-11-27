@@ -42,7 +42,6 @@ Preferred communication style: Simple, everyday language.
 **API Design**
 - RESTful endpoints for product lookup (`/api/products/:serialNumber`)
 - Admin endpoints for serial mapping management and FTP import
-- Download proxy endpoint (`/api/download`) for cross-origin document downloads with proper Content-Disposition headers
 - Structured error handling with appropriate HTTP status codes
 
 **Data Layer**
@@ -150,11 +149,15 @@ Preferred communication style: Simple, everyday language.
 - Reduces external API calls and improves response times
 
 **Document Download System**
-- Download proxy endpoint (`/api/download`) streams files from external CDN (Cloudinary)
-- Forces downloads with proper `Content-Disposition: attachment` headers
-- Bypasses cross-origin restrictions that prevent direct downloads
-- Users remain on product page while files download to their device
-- Mobile-optimized UX - no tab switching required
+- Uses Cloudinary's `fl_attachment` transformation parameter for direct downloads
+- Documents display the document TYPE (e.g., "Technical Drawing") in the UI as link text
+- Downloads preserve the original filename via `fl_attachment:filename` URL transformation
+- `addCloudinaryAttachment()` helper function transforms URLs with robust edge case handling:
+  - Skips URLs that already contain `fl_attachment`
+  - Falls back to URL-derived filename if document name is missing
+  - Sanitizes filenames for Cloudinary compatibility (alphanumeric, hyphens, underscores)
+  - Gracefully handles non-Cloudinary URLs by returning them unmodified
+- Direct CDN links for optimal performance (no server proxy required)
 
 **Field Formatting System**
 - Automatic field label cleanup (removes unit suffixes like "(in.)" from display)
