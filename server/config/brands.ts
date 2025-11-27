@@ -34,6 +34,7 @@ export const brandConfig: Record<string, BrandInfo> = {
     warrantyFormMappings: [
       { field: 'name', param: 'neptune___general_inquiry___product' },
       { field: 'sku', param: 'neptune___part_request___model' }
+    ]
   },
   Maax: {
     name: "Maax",
