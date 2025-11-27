@@ -381,11 +381,11 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                           >
                             {/* Wrapped name in span to keep the underline style specific to the text */}
                             <span className="text-base font-medium text-foreground underline decoration-2 decoration-black underline-offset-2 text-left">
-                              {file.name}
+                              {formatDocumentType(file.name)}
                             </span>
                             {/* File type with margin-left (ml-4) for spacing and shrink-0 to prevent wrapping */}
                             <span className="text-muted-foreground text-xs ml-4 shrink-0">
-                              ({formatDocumentType(file.type)})
+                              ({file.type})
                             </span>
                           </a>
                         );
