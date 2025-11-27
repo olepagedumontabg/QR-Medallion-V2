@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import ProductDetail from "@/components/ProductDetail";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
+import { useLocale } from "@/hooks/use-locale";
 
 type WarrantyFormField = 'name' | 'sku' | 'brand' | 'description';
 
@@ -46,10 +47,18 @@ interface ProductData {
 export default function ProductPage() {
   const params = useParams();
   const [, setLocation] = useLocation();
+  const { locale } = useLocale();
   const serialNumber = params.serialNumber;
 
   const { data: product, isLoading, error } = useQuery<ProductData>({
-    queryKey: ["/api/products", serialNumber],
+    queryKey: ["/api/products", serialNumber, locale],
+    queryFn: async () => {
+      const response = await fetch(`/api/products/${encodeURIComponent(serialNumber!)}?locale=${locale}`);
+      if (!response.ok) {
+        throw new Error('Product not found');
+      }
+      return response.json();
+    },
     enabled: !!serialNumber,
   });
 
