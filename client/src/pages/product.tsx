@@ -65,7 +65,7 @@ export default function ProductPage() {
 
   useEffect(() => {
     if (product) {
-      document.title = `${product.fullName} | ${product.brand}`;
+      document.title = `${product.name} | ${product.brand}`;
       
       // Update favicon based on brand
       if (product.brandInfo?.favicon) {
