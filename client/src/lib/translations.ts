@@ -25,7 +25,12 @@ type TranslationKey =
   | "productNotFoundMessage"
   | "checkSerialNumber"
   | "goToHomepage"
-  | "tryAgain";
+  | "tryAgain"
+  | "previousImage"
+  | "nextImage"
+  | "productView"
+  | "changeLanguage"
+  | "imageOfCount";
 
 type Translations = {
   [locale in SupportedLocale]: {
@@ -60,6 +65,11 @@ export const translations: Translations = {
     checkSerialNumber: "Please check the serial number and try again, or contact support for assistance.",
     goToHomepage: "Go to Homepage",
     tryAgain: "Try Again",
+    previousImage: "Previous image",
+    nextImage: "Next image",
+    productView: "Product view",
+    changeLanguage: "Change language",
+    imageOfCount: "of",
   },
   "en-CA": {
     sku: "SKU",
@@ -87,6 +97,11 @@ export const translations: Translations = {
     checkSerialNumber: "Please check the serial number and try again, or contact support for assistance.",
     goToHomepage: "Go to Homepage",
     tryAgain: "Try Again",
+    previousImage: "Previous image",
+    nextImage: "Next image",
+    productView: "Product view",
+    changeLanguage: "Change language",
+    imageOfCount: "of",
   },
   "fr-CA": {
     sku: "UGS",
@@ -114,6 +129,11 @@ export const translations: Translations = {
     checkSerialNumber: "Veuillez vérifier le numéro de série et réessayer, ou contactez le service d'assistance.",
     goToHomepage: "Aller à l'accueil",
     tryAgain: "Réessayer",
+    previousImage: "Image précédente",
+    nextImage: "Image suivante",
+    productView: "Vue du produit",
+    changeLanguage: "Changer de langue",
+    imageOfCount: "de",
   },
 };
 

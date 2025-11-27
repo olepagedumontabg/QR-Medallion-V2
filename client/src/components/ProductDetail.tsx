@@ -195,7 +195,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
              >
                 <img 
                   src={product.images[currentImageIndex]} 
-                  alt="Product view" 
+                  alt={t("productView")} 
                   className="w-full h-full object-contain p-2 select-none"
                   draggable="false"
                 />
@@ -205,6 +205,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                     {currentImageIndex > 0 && (
                       <button 
                         onClick={prevImage}
+                        aria-label={t("previousImage")}
                         className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/10 hover:bg-black/30 backdrop-blur-sm text-foreground p-2 rounded-full transition-colors z-10"
                       >
                         <ChevronLeft className="h-8 w-8" />
@@ -213,6 +214,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                     {currentImageIndex < product.images.length - 1 && (
                       <button 
                          onClick={nextImage}
+                         aria-label={t("nextImage")}
                          className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/10 hover:bg-black/30 backdrop-blur-sm text-foreground p-2 rounded-full transition-colors z-10"
                       >
                         <ChevronRight className="h-8 w-8" />
@@ -233,7 +235,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                         currentImageIndex === i ? "border-primary opacity-100 ring-2 ring-primary/20" : "border-transparent opacity-60 hover:opacity-100"
                       )}
                     >
-                      <img src={img} className="w-full h-full object-contain p-1" alt={`Thumbnail ${i + 1}`} />
+                      <img src={img} className="w-full h-full object-contain p-1" alt={`${t("productView")} ${i + 1} ${t("imageOfCount")} ${product.images.length}`} />
                     </button>
                   ))}
                </div>

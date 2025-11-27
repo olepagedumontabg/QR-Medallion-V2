@@ -33,6 +33,7 @@ export function LocaleSelector() {
           size="sm"
           className="gap-2 text-inherit hover:bg-white/20"
           data-testid="button-locale-selector"
+          aria-label={t("changeLanguage")}
         >
           <Globe className="h-4 w-4" />
           <span className="hidden sm:inline">{LOCALE_SHORT_CODES[locale]}</span>
