@@ -9,14 +9,23 @@ import {
   type InsertProductAsset,
   type ProductDocument,
   type InsertProductDocument,
+  type ProductLocalized,
+  type InsertProductLocalized,
+  type ProductDocumentLocalized,
+  type InsertProductDocumentLocalized,
   serialMappings,
   apiCache,
   products,
   productAssets,
   productDocuments,
+  productsLocalized,
+  productDocumentsLocalized,
+  LOCALE_FALLBACK_CHAIN,
+  DEFAULT_LOCALE,
+  type SupportedLocale,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, lt, sql, desc, and } from "drizzle-orm";
+import { eq, lt, sql, desc, and, or, inArray } from "drizzle-orm";
 
 export interface IStorage {
   // Serial mapping operations
@@ -25,7 +34,7 @@ export interface IStorage {
   createSerialMappingsBulk(mappings: InsertSerialMapping[]): Promise<number>;
   
   // API cache operations
-  getCachedProduct(sku: string, brand: string): Promise<ApiCache | undefined>;
+  getCachedProduct(sku: string, brand: string, locale?: SupportedLocale): Promise<ApiCache | undefined>;
   setCachedProduct(cache: InsertApiCache): Promise<ApiCache>;
   clearExpiredCache(): Promise<void>;
   
@@ -43,6 +52,24 @@ export interface IStorage {
     assets: ProductAsset[];
     documents: ProductDocument[];
   }>;
+  
+  // Localized product operations
+  upsertLocalizedProducts(products: InsertProductLocalized[]): Promise<void>;
+  upsertLocalizedDocuments(documents: InsertProductDocumentLocalized[]): Promise<void>;
+  getProductWithAssetsLocalized(sku: string, brand: string, locale: SupportedLocale): Promise<{
+    product: Product | undefined;
+    localizedProduct: ProductLocalized | undefined;
+    assets: ProductAsset[];
+    documents: ProductDocument[];
+    localizedDocuments: ProductDocumentLocalized[];
+  }>;
+  importLocalizedProductData(data: {
+    products: InsertProduct[];
+    localizedProducts: InsertProductLocalized[];
+    assets: InsertProductAsset[];
+    documents: InsertProductDocument[];
+    localizedDocuments: InsertProductDocumentLocalized[];
+  }): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
@@ -215,6 +242,45 @@ export class MemStorage implements IStorage {
       assets,
       documents,
     };
+  }
+
+  // MemStorage stubs for localized operations (not fully implemented - use DbStorage for production)
+  async upsertLocalizedProducts(_products: InsertProductLocalized[]): Promise<void> {
+    console.warn('MemStorage: upsertLocalizedProducts not implemented');
+  }
+
+  async upsertLocalizedDocuments(_documents: InsertProductDocumentLocalized[]): Promise<void> {
+    console.warn('MemStorage: upsertLocalizedDocuments not implemented');
+  }
+
+  async getProductWithAssetsLocalized(sku: string, brand: string, _locale: SupportedLocale): Promise<{
+    product: Product | undefined;
+    localizedProduct: ProductLocalized | undefined;
+    assets: ProductAsset[];
+    documents: ProductDocument[];
+    localizedDocuments: ProductDocumentLocalized[];
+  }> {
+    const result = await this.getProductWithAssets(sku, brand);
+    return {
+      ...result,
+      localizedProduct: undefined,
+      localizedDocuments: [],
+    };
+  }
+
+  async importLocalizedProductData(data: {
+    products: InsertProduct[];
+    localizedProducts: InsertProductLocalized[];
+    assets: InsertProductAsset[];
+    documents: InsertProductDocument[];
+    localizedDocuments: InsertProductDocumentLocalized[];
+  }): Promise<void> {
+    await this.importProductData({
+      products: data.products,
+      assets: data.assets,
+      documents: data.documents,
+    });
+    console.warn('MemStorage: Localized data not persisted');
   }
 }
 
@@ -418,6 +484,221 @@ class DbStorage implements IStorage {
         assets: assets || [],
         documents: documents || [],
       };
+    });
+  }
+
+  // Localized product operations
+  async upsertLocalizedProducts(productList: InsertProductLocalized[]): Promise<void> {
+    if (productList.length === 0) return;
+
+    await db.transaction(async (tx) => {
+      for (const product of productList) {
+        await tx
+          .insert(productsLocalized)
+          .values({
+            ...product,
+            updatedAt: new Date(),
+          })
+          .onConflictDoUpdate({
+            target: [productsLocalized.sku, productsLocalized.brand, productsLocalized.locale],
+            set: {
+              productName: sql`excluded.product_name`,
+              attributes: sql`excluded.attributes`,
+              updatedAt: new Date(),
+            },
+          });
+      }
+    });
+  }
+
+  async upsertLocalizedDocuments(docList: InsertProductDocumentLocalized[]): Promise<void> {
+    if (docList.length === 0) return;
+
+    await db.transaction(async (tx) => {
+      // Group by sku, brand, locale
+      const groupKeys = Array.from(new Set(docList.map((d) => `${d.sku}|${d.brand}|${d.locale}`)));
+      
+      for (const groupKey of groupKeys) {
+        const [sku, brand, locale] = groupKey.split('|');
+        await tx.delete(productDocumentsLocalized).where(
+          and(
+            eq(productDocumentsLocalized.sku, sku),
+            eq(productDocumentsLocalized.brand, brand),
+            eq(productDocumentsLocalized.locale, locale)
+          )
+        );
+      }
+
+      await tx.insert(productDocumentsLocalized).values(docList);
+    });
+  }
+
+  async getProductWithAssetsLocalized(sku: string, brand: string, locale: SupportedLocale): Promise<{
+    product: Product | undefined;
+    localizedProduct: ProductLocalized | undefined;
+    assets: ProductAsset[];
+    documents: ProductDocument[];
+    localizedDocuments: ProductDocumentLocalized[];
+  }> {
+    return await db.transaction(async (tx) => {
+      // Get base product
+      const [product] = await tx
+        .select()
+        .from(products)
+        .where(and(eq(products.sku, sku), eq(products.brand, brand)))
+        .limit(1);
+
+      // Get localized product with fallback chain
+      const localesToTry = [locale, ...LOCALE_FALLBACK_CHAIN[locale]];
+      let localizedProduct: ProductLocalized | undefined;
+      
+      for (const tryLocale of localesToTry) {
+        const [result] = await tx
+          .select()
+          .from(productsLocalized)
+          .where(
+            and(
+              eq(productsLocalized.sku, sku),
+              eq(productsLocalized.brand, brand),
+              eq(productsLocalized.locale, tryLocale)
+            )
+          )
+          .limit(1);
+        
+        if (result) {
+          localizedProduct = result;
+          break;
+        }
+      }
+
+      // Get assets (not localized)
+      const assets = await tx
+        .select()
+        .from(productAssets)
+        .where(and(eq(productAssets.sku, sku), eq(productAssets.brand, brand)));
+
+      // Get base documents
+      const documents = await tx
+        .select()
+        .from(productDocuments)
+        .where(and(eq(productDocuments.sku, sku), eq(productDocuments.brand, brand)));
+
+      // Get localized documents with fallback chain
+      let localizedDocuments: ProductDocumentLocalized[] = [];
+      
+      for (const tryLocale of localesToTry) {
+        const results = await tx
+          .select()
+          .from(productDocumentsLocalized)
+          .where(
+            and(
+              eq(productDocumentsLocalized.sku, sku),
+              eq(productDocumentsLocalized.brand, brand),
+              eq(productDocumentsLocalized.locale, tryLocale)
+            )
+          );
+        
+        if (results.length > 0) {
+          localizedDocuments = results;
+          break;
+        }
+      }
+
+      return {
+        product,
+        localizedProduct,
+        assets: assets || [],
+        documents: documents || [],
+        localizedDocuments,
+      };
+    });
+  }
+
+  async importLocalizedProductData(data: {
+    products: InsertProduct[];
+    localizedProducts: InsertProductLocalized[];
+    assets: InsertProductAsset[];
+    documents: InsertProductDocument[];
+    localizedDocuments: InsertProductDocumentLocalized[];
+  }): Promise<void> {
+    await db.transaction(async (tx) => {
+      // Upsert base products
+      if (data.products.length > 0) {
+        for (const product of data.products) {
+          await tx
+            .insert(products)
+            .values({
+              ...product,
+              updatedAt: new Date(),
+            })
+            .onConflictDoUpdate({
+              target: [products.sku, products.brand],
+              set: {
+                salsifyId: sql`excluded.salsify_id`,
+                parentId: sql`excluded.parent_id`,
+                productName: sql`excluded.product_name`,
+                attributes: sql`excluded.attributes`,
+                updatedAt: new Date(),
+              },
+            });
+        }
+      }
+
+      // Upsert localized products
+      if (data.localizedProducts.length > 0) {
+        for (const product of data.localizedProducts) {
+          await tx
+            .insert(productsLocalized)
+            .values({
+              ...product,
+              updatedAt: new Date(),
+            })
+            .onConflictDoUpdate({
+              target: [productsLocalized.sku, productsLocalized.brand, productsLocalized.locale],
+              set: {
+                productName: sql`excluded.product_name`,
+                attributes: sql`excluded.attributes`,
+                updatedAt: new Date(),
+              },
+            });
+        }
+      }
+
+      // Upsert assets
+      if (data.assets.length > 0) {
+        const skuBrandPairs = Array.from(new Set(data.assets.map((a) => `${a.sku}|${a.brand}`)));
+        for (const pair of skuBrandPairs) {
+          const [sku, brand] = pair.split('|');
+          await tx.delete(productAssets).where(and(eq(productAssets.sku, sku), eq(productAssets.brand, brand)));
+        }
+        await tx.insert(productAssets).values(data.assets);
+      }
+
+      // Upsert base documents
+      if (data.documents.length > 0) {
+        const skuBrandPairs = Array.from(new Set(data.documents.map((d) => `${d.sku}|${d.brand}`)));
+        for (const pair of skuBrandPairs) {
+          const [sku, brand] = pair.split('|');
+          await tx.delete(productDocuments).where(and(eq(productDocuments.sku, sku), eq(productDocuments.brand, brand)));
+        }
+        await tx.insert(productDocuments).values(data.documents);
+      }
+
+      // Upsert localized documents
+      if (data.localizedDocuments.length > 0) {
+        const groupKeys = Array.from(new Set(data.localizedDocuments.map((d) => `${d.sku}|${d.brand}|${d.locale}`)));
+        for (const groupKey of groupKeys) {
+          const [sku, brand, locale] = groupKey.split('|');
+          await tx.delete(productDocumentsLocalized).where(
+            and(
+              eq(productDocumentsLocalized.sku, sku),
+              eq(productDocumentsLocalized.brand, brand),
+              eq(productDocumentsLocalized.locale, locale)
+            )
+          );
+        }
+        await tx.insert(productDocumentsLocalized).values(data.localizedDocuments);
+      }
     });
   }
 }
