@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
+import { translations, type TranslationKey } from '@/lib/translations';
 
 export const SUPPORTED_LOCALES = ['en-US', 'en-CA', 'fr-CA'] as const;
 export type SupportedLocale = typeof SUPPORTED_LOCALES[number];
@@ -91,4 +92,14 @@ export function useLocale(): LocaleContextType {
     throw new Error('useLocale must be used within a LocaleProvider');
   }
   return context;
+}
+
+export function useTranslation() {
+  const { locale } = useLocale();
+  
+  const t = useCallback((key: TranslationKey): string => {
+    return translations[locale][key] || translations[DEFAULT_LOCALE][key] || key;
+  }, [locale]);
+  
+  return { t, locale };
 }

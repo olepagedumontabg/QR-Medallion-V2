@@ -1,0 +1,120 @@
+import type { SupportedLocale } from "@/hooks/use-locale";
+
+type TranslationKey =
+  | "sku"
+  | "serialNumber"
+  | "afterSaleService"
+  | "email"
+  | "documents"
+  | "warranty"
+  | "maintenanceAndCare"
+  | "additionalInformation"
+  | "productSpecifications"
+  | "warrantyInformation"
+  | "technicalInformation"
+  | "installationAndCare"
+  | "viewWarrantyInformation"
+  | "submitWarrantyClaim"
+  | "viewMaintenanceInstructions"
+  | "viewProductOnWebsite"
+  | "localeEnUS"
+  | "localeEnCA"
+  | "localeFrCA"
+  | "loadingProductDetails"
+  | "productNotFound"
+  | "productNotFoundMessage"
+  | "checkSerialNumber"
+  | "goToHomepage"
+  | "tryAgain";
+
+type Translations = {
+  [locale in SupportedLocale]: {
+    [key in TranslationKey]: string;
+  };
+};
+
+export const translations: Translations = {
+  "en-US": {
+    sku: "SKU",
+    serialNumber: "Serial Number",
+    afterSaleService: "After-sale service",
+    email: "Email",
+    documents: "Documents",
+    warranty: "Warranty",
+    maintenanceAndCare: "Maintenance and Care",
+    additionalInformation: "Additional Information",
+    productSpecifications: "Product Specifications",
+    warrantyInformation: "Warranty Information",
+    technicalInformation: "Technical Information",
+    installationAndCare: "Installation & Care",
+    viewWarrantyInformation: "View warranty information",
+    submitWarrantyClaim: "Submit warranty claim",
+    viewMaintenanceInstructions: "View maintenance and care instructions",
+    viewProductOnWebsite: "View product on website",
+    localeEnUS: "English (US)",
+    localeEnCA: "English (CA)",
+    localeFrCA: "Français (CA)",
+    loadingProductDetails: "Loading product details...",
+    productNotFound: "Product Not Found",
+    productNotFoundMessage: "We couldn't find a product with serial number",
+    checkSerialNumber: "Please check the serial number and try again, or contact support for assistance.",
+    goToHomepage: "Go to Homepage",
+    tryAgain: "Try Again",
+  },
+  "en-CA": {
+    sku: "SKU",
+    serialNumber: "Serial Number",
+    afterSaleService: "After-sale service",
+    email: "Email",
+    documents: "Documents",
+    warranty: "Warranty",
+    maintenanceAndCare: "Maintenance and Care",
+    additionalInformation: "Additional Information",
+    productSpecifications: "Product Specifications",
+    warrantyInformation: "Warranty Information",
+    technicalInformation: "Technical Information",
+    installationAndCare: "Installation & Care",
+    viewWarrantyInformation: "View warranty information",
+    submitWarrantyClaim: "Submit warranty claim",
+    viewMaintenanceInstructions: "View maintenance and care instructions",
+    viewProductOnWebsite: "View product on website",
+    localeEnUS: "English (US)",
+    localeEnCA: "English (CA)",
+    localeFrCA: "Français (CA)",
+    loadingProductDetails: "Loading product details...",
+    productNotFound: "Product Not Found",
+    productNotFoundMessage: "We couldn't find a product with serial number",
+    checkSerialNumber: "Please check the serial number and try again, or contact support for assistance.",
+    goToHomepage: "Go to Homepage",
+    tryAgain: "Try Again",
+  },
+  "fr-CA": {
+    sku: "UGS",
+    serialNumber: "Numéro de série",
+    afterSaleService: "Service après-vente",
+    email: "Courriel",
+    documents: "Documents",
+    warranty: "Garantie",
+    maintenanceAndCare: "Entretien",
+    additionalInformation: "Informations supplémentaires",
+    productSpecifications: "Spécifications du produit",
+    warrantyInformation: "Informations sur la garantie",
+    technicalInformation: "Informations techniques",
+    installationAndCare: "Installation et entretien",
+    viewWarrantyInformation: "Voir les informations de garantie",
+    submitWarrantyClaim: "Soumettre une réclamation de garantie",
+    viewMaintenanceInstructions: "Voir les instructions d'entretien",
+    viewProductOnWebsite: "Voir le produit sur le site Web",
+    localeEnUS: "English (US)",
+    localeEnCA: "English (CA)",
+    localeFrCA: "Français (CA)",
+    loadingProductDetails: "Chargement des détails du produit...",
+    productNotFound: "Produit non trouvé",
+    productNotFoundMessage: "Nous n'avons pas trouvé de produit avec le numéro de série",
+    checkSerialNumber: "Veuillez vérifier le numéro de série et réessayer, ou contactez le service d'assistance.",
+    goToHomepage: "Aller à l'accueil",
+    tryAgain: "Réessayer",
+  },
+};
+
+export type { TranslationKey };

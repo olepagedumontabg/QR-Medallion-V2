@@ -9,6 +9,8 @@ import {
 import { cn } from '@/lib/utils';
 import { formatFieldLabel, formatSpecValue, formatDocumentType } from '@/lib/formatters';
 import { LocaleSelector } from '@/components/LocaleSelector';
+import { useTranslation } from '@/hooks/use-locale';
+import type { TranslationKey } from '@/lib/translations';
 
 type WarrantyFormField = 'name' | 'sku' | 'brand' | 'description';
 
@@ -53,15 +55,24 @@ interface ProductDetailProps {
   onNewSearch?: () => void;
 }
 
-const sectionIcons: Record<string, typeof Tag> = {
-  "Product Specifications": Tag,
-  "Warranty Information": Shield,
-  "Technical Information": FileText,
-  "Installation & Care": Wrench,
-  "Additional Information": Info,
+const sectionIconKeys: Record<string, typeof Tag> = {
+  "productSpecifications": Tag,
+  "warrantyInformation": Shield,
+  "technicalInformation": FileText,
+  "installationAndCare": Wrench,
+  "additionalInformation": Info,
+};
+
+const sectionKeyMap: Record<string, TranslationKey> = {
+  "Product Specifications": "productSpecifications",
+  "Warranty Information": "warrantyInformation",
+  "Technical Information": "technicalInformation",
+  "Installation & Care": "installationAndCare",
+  "Additional Information": "additionalInformation",
 };
 
 export default function ProductDetail({ product }: ProductDetailProps) {
+  const { t } = useTranslation();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [touchStart, setTouchStart] = useState(0);
   const [touchEnd, setTouchEnd] = useState(0);
@@ -286,13 +297,13 @@ export default function ProductDetail({ product }: ProductDetailProps) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2 sm:gap-y-6 gap-x-4 text-sm border-y border-border py-6 bg-muted/5 rounded-sm">
               {/* SKU */}
               <div className="flex justify-between sm:block">
-                <span className="text-muted-foreground block mb-1">SKU</span>
+                <span className="text-muted-foreground block mb-1">{t("sku")}</span>
                 <span className="font-medium text-base" data-testid="text-sku">{product.sku}</span>
               </div>
 
               {/* Serial */}
               <div className="flex justify-between sm:block text-right sm:text-left">
-                <span className="text-muted-foreground block mb-1">Serial Number</span>
+                <span className="text-muted-foreground block mb-1">{t("serialNumber")}</span>
                 <span className="font-medium text-base" data-testid="text-serial">{product.id}</span>
               </div>
 
@@ -301,7 +312,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                  <div className="flex justify-between sm:block">
                    <div className="text-muted-foreground mb-1 flex items-center gap-1.5">
                       <Phone className="h-3.5 w-3.5" />
-                      <span>After-sale service</span>
+                      <span>{t("afterSaleService")}</span>
                    </div>
                    <a 
                       href={`tel:${product.brandInfo.phone}`}
@@ -317,7 +328,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                  <div className="flex justify-between sm:block text-right sm:text-left">
                     <div className="text-muted-foreground mb-1 flex items-center justify-end sm:justify-start gap-1.5">
                        <Mail className="h-3.5 w-3.5" />
-                       <span>Email</span>
+                       <span>{t("email")}</span>
                     </div>
                     <a 
                        href={`mailto:${product.brandInfo.email}`}
@@ -334,15 +345,17 @@ export default function ProductDetail({ product }: ProductDetailProps) {
           <div className="w-full">
             <Accordion type="single" collapsible className="w-full">
               {Object.entries(product.sectionedSpecifications).map(([sectionName, specs]) => {
-                const Icon = sectionIcons[sectionName] || Tag;
+                const translationKey = sectionKeyMap[sectionName];
+                const Icon = translationKey ? sectionIconKeys[translationKey] : Tag;
                 const sectionId = sectionName.toLowerCase().replace(/\s+/g, '-');
+                const displayName = translationKey ? t(translationKey) : sectionName;
 
                 return (
                   <AccordionItem key={sectionName} value={sectionId} data-testid={`accordion-${sectionId}`} className="border-border">
                     <AccordionTrigger className="hover:no-underline py-4 text-lg">
                       <div className="flex items-center gap-3">
                         <Icon className="h-5 w-5 text-muted-foreground" />
-                        <span>{sectionName}</span>
+                        <span>{displayName}</span>
                       </div>
                     </AccordionTrigger>
                     <AccordionContent>
@@ -369,7 +382,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                   <AccordionTrigger className="hover:no-underline py-4 text-lg">
                     <div className="flex items-center gap-3">
                       <FileText className="h-5 w-5 text-muted-foreground" />
-                      <span>Documents</span>
+                      <span>{t("documents")}</span>
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>
@@ -405,7 +418,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                   <AccordionTrigger className="hover:no-underline py-4 text-lg">
                     <div className="flex items-center gap-3">
                       <Shield className="h-5 w-5 text-muted-foreground" />
-                      <span>Warranty</span>
+                      <span>{t("warranty")}</span>
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>
@@ -417,7 +430,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                           rel="noopener noreferrer"
                           className={linkStyles}
                         >
-                          View warranty information
+                          {t("viewWarrantyInformation")}
                         </a>
                       )}
                       {product.brandInfo.warrantyFormUrl && (
@@ -427,7 +440,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                           rel="noopener noreferrer"
                           className={linkStyles}
                         >
-                          Submit warranty claim
+                          {t("submitWarrantyClaim")}
                         </a>
                       )}
                     </div>
@@ -441,7 +454,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                   <AccordionTrigger className="hover:no-underline py-4 text-lg">
                     <div className="flex items-center gap-3">
                       <Wrench className="h-5 w-5 text-muted-foreground" />
-                      <span>Maintenance and Care</span>
+                      <span>{t("maintenanceAndCare")}</span>
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>
@@ -452,7 +465,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                         rel="noopener noreferrer"
                         className={linkStyles}
                       >
-                        View maintenance and care instructions
+                        {t("viewMaintenanceInstructions")}
                       </a>
                     </div>
                   </AccordionContent>
@@ -465,7 +478,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                   <AccordionTrigger className="hover:no-underline py-4 text-lg">
                     <div className="flex items-center gap-3">
                       <Info className="h-5 w-5 text-muted-foreground" />
-                      <span>Additional Information</span>
+                      <span>{t("additionalInformation")}</span>
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>
@@ -476,7 +489,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                         rel="noopener noreferrer"
                         className={linkStyles}
                       >
-                        View product on website
+                        {t("viewProductOnWebsite")}
                       </a>
                     </div>
                   </AccordionContent>

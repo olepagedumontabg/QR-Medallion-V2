@@ -6,22 +6,24 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { useLocale, SUPPORTED_LOCALES, type SupportedLocale } from "@/hooks/use-locale";
+import { useLocale, useTranslation, SUPPORTED_LOCALES, type SupportedLocale } from "@/hooks/use-locale";
+import type { TranslationKey } from "@/lib/translations";
 
-const LOCALE_LABELS: Record<SupportedLocale, string> = {
-  'en-US': 'English (US)',
-  'en-CA': 'English (CA)',
-  'fr-CA': 'Français (CA)',
+const LOCALE_TRANSLATION_KEYS: Record<SupportedLocale, TranslationKey> = {
+  'en-US': 'localeEnUS',
+  'en-CA': 'localeEnCA',
+  'fr-CA': 'localeFrCA',
 };
 
-const LOCALE_FLAGS: Record<SupportedLocale, string> = {
-  'en-US': '🇺🇸',
-  'en-CA': '🇨🇦',
-  'fr-CA': '🇨🇦',
+const LOCALE_SHORT_CODES: Record<SupportedLocale, string> = {
+  'en-US': 'EN-US',
+  'en-CA': 'EN-CA',
+  'fr-CA': 'FR-CA',
 };
 
 export function LocaleSelector() {
   const { locale, setLocale } = useLocale();
+  const { t } = useTranslation();
 
   return (
     <DropdownMenu>
@@ -29,11 +31,11 @@ export function LocaleSelector() {
         <Button
           variant="ghost"
           size="sm"
-          className="gap-2"
+          className="gap-2 text-inherit hover:bg-white/20"
           data-testid="button-locale-selector"
         >
           <Globe className="h-4 w-4" />
-          <span className="hidden sm:inline">{LOCALE_LABELS[locale]}</span>
+          <span className="hidden sm:inline">{LOCALE_SHORT_CODES[locale]}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -44,8 +46,8 @@ export function LocaleSelector() {
             className={loc === locale ? "bg-accent" : ""}
             data-testid={`menu-item-locale-${loc}`}
           >
-            <span className="mr-2">{LOCALE_FLAGS[loc]}</span>
-            {LOCALE_LABELS[loc]}
+            <span className="mr-2 font-mono text-xs text-muted-foreground">{LOCALE_SHORT_CODES[loc]}</span>
+            {t(LOCALE_TRANSLATION_KEYS[loc])}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

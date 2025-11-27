@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import ProductDetail from "@/components/ProductDetail";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
-import { useLocale } from "@/hooks/use-locale";
+import { useLocale, useTranslation } from "@/hooks/use-locale";
 
 type WarrantyFormField = 'name' | 'sku' | 'brand' | 'description';
 
@@ -48,6 +48,7 @@ export default function ProductPage() {
   const params = useParams();
   const [, setLocation] = useLocation();
   const { locale } = useLocale();
+  const { t } = useTranslation();
   const serialNumber = params.serialNumber;
 
   const { data: product, isLoading, error } = useQuery<ProductData>({
@@ -91,7 +92,7 @@ export default function ProductPage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen p-4">
         <Loader2 className="w-12 h-12 animate-spin text-primary mb-4" data-testid="loader-product" />
-        <p className="text-muted-foreground">Loading product details...</p>
+        <p className="text-muted-foreground">{t("loadingProductDetails")}</p>
       </div>
     );
   }
@@ -100,12 +101,12 @@ export default function ProductPage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen p-4 text-center">
         <div className="max-w-md space-y-4">
-          <h1 className="text-2xl font-semibold" data-testid="text-error-title">Product Not Found</h1>
+          <h1 className="text-2xl font-semibold" data-testid="text-error-title">{t("productNotFound")}</h1>
           <p className="text-muted-foreground" data-testid="text-error-message">
-            We couldn't find a product with serial number <span className="font-mono font-semibold">{serialNumber}</span>.
+            {t("productNotFoundMessage")} <span className="font-mono font-semibold">{serialNumber}</span>.
           </p>
           <p className="text-sm text-muted-foreground">
-            Please check the serial number and try again, or contact support for assistance.
+            {t("checkSerialNumber")}
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center pt-4">
             <Button 
@@ -113,14 +114,14 @@ export default function ProductPage() {
               variant="default"
               data-testid="button-home"
             >
-              Go to Homepage
+              {t("goToHomepage")}
             </Button>
             <Button 
               onClick={() => window.location.reload()} 
               variant="outline"
               data-testid="button-retry"
             >
-              Try Again
+              {t("tryAgain")}
             </Button>
           </div>
         </div>
