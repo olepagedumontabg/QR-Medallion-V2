@@ -1,4 +1,4 @@
-import { Globe } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,16 +9,25 @@ import { Button } from "@/components/ui/button";
 import { useLocale, useTranslation, SUPPORTED_LOCALES, type SupportedLocale } from "@/hooks/use-locale";
 import type { TranslationKey } from "@/lib/translations";
 
-const LOCALE_TRANSLATION_KEYS: Record<SupportedLocale, TranslationKey> = {
-  'en-US': 'localeEnUS',
-  'en-CA': 'localeEnCA',
-  'fr-CA': 'localeFrCA',
+// Text to display in the dropdown menu items (matching the reference)
+const LOCALE_LABELS: Record<SupportedLocale, string> = {
+  'en-US': 'English',
+  'en-CA': 'English',
+  'fr-CA': 'Français',
 };
 
-const LOCALE_SHORT_CODES: Record<SupportedLocale, string> = {
-  'en-US': 'EN-US',
-  'en-CA': 'EN-CA',
-  'fr-CA': 'FR-CA',
+// Text to display on the trigger button (short codes)
+const TRIGGER_LABELS: Record<SupportedLocale, string> = {
+  'en-US': 'en',
+  'en-CA': 'en',
+  'fr-CA': 'fr',
+};
+
+// Flag URLs from the reference snippet
+const LOCALE_FLAGS: Record<SupportedLocale, string> = {
+  'en-US': 'https://res.cloudinary.com/american-bath-group/image/upload/v1621534606/websites-product-info-and-content/shared/website-icons/languagedropdown-flagusa.png',
+  'en-CA': 'https://res.cloudinary.com/american-bath-group/image/upload/v1621534606/websites-product-info-and-content/shared/website-icons/languagedropdown-flagca.png',
+  'fr-CA': 'https://res.cloudinary.com/american-bath-group/image/upload/v1621534606/websites-product-info-and-content/shared/website-icons/languagedropdown-flagca.png',
 };
 
 export function LocaleSelector() {
@@ -31,24 +40,43 @@ export function LocaleSelector() {
         <Button
           variant="ghost"
           size="sm"
-          className="gap-2 text-inherit hover:bg-white/20"
+          className="gap-2 text-inherit hover:bg-black/5 px-2"
           data-testid="button-locale-selector"
           aria-label={t("changeLanguage")}
         >
-          <Globe className="h-4 w-4" />
-          <span className="hidden sm:inline">{LOCALE_SHORT_CODES[locale]}</span>
+          {/* Trigger Layout: Text | Flag | Chevron */}
+          <span className="uppercase text-sm font-medium">
+            {TRIGGER_LABELS[locale]}
+          </span>
+
+          <img 
+            src={LOCALE_FLAGS[locale]} 
+            alt={locale} 
+            className="h-5 w-auto object-contain"
+          />
+
+          <ChevronDown className="h-3 w-3 opacity-50" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+
+      <DropdownMenuContent align="end" className="w-[150px]">
         {SUPPORTED_LOCALES.map((loc) => (
           <DropdownMenuItem
             key={loc}
             onClick={() => setLocale(loc)}
-            className={loc === locale ? "bg-accent" : ""}
+            className={`flex justify-between items-center cursor-pointer ${
+              loc === locale ? "bg-accent font-medium" : ""
+            }`}
             data-testid={`menu-item-locale-${loc}`}
           >
-            <span className="mr-2 font-mono text-xs text-muted-foreground">{LOCALE_SHORT_CODES[loc]}</span>
-            {t(LOCALE_TRANSLATION_KEYS[loc])}
+            {/* Menu Item Layout: Full Name | Flag */}
+            <span>{LOCALE_LABELS[loc]}</span>
+
+            <img 
+              src={LOCALE_FLAGS[loc]} 
+              alt={loc} 
+              className="h-5 w-auto object-contain ml-2"
+            />
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
