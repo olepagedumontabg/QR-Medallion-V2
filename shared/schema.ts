@@ -3,6 +3,21 @@ import { pgTable, text, varchar, timestamp, jsonb, serial, unique, primaryKey } 
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// Supported locales for the application
+export const SUPPORTED_LOCALES = ['en-US', 'en-CA', 'fr-CA'] as const;
+export type SupportedLocale = typeof SUPPORTED_LOCALES[number];
+export const DEFAULT_LOCALE: SupportedLocale = 'en-US';
+
+// Locale fallback chain: fr-CA -> en-CA -> en-US
+export const LOCALE_FALLBACK_CHAIN: Record<SupportedLocale, SupportedLocale[]> = {
+  'en-US': [],
+  'en-CA': ['en-US'],
+  'fr-CA': ['en-CA', 'en-US'],
+};
+
+// Zod schema for locale validation
+export const localeSchema = z.enum(SUPPORTED_LOCALES);
+
 export const serialMappings = pgTable("serial_mappings", {
   id: serial("id").primaryKey(),
   serialNumber: varchar("serial_number", { length: 255 }).notNull(),
@@ -61,6 +76,33 @@ export const productDocuments = pgTable("product_documents", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Localized product data - stores translations for product names and attributes
+export const productsLocalized = pgTable("products_localized", {
+  sku: varchar("sku", { length: 255 }).notNull(),
+  brand: varchar("brand", { length: 255 }).notNull(),
+  locale: varchar("locale", { length: 10 }).notNull(),
+  productName: text("product_name").notNull(),
+  attributes: jsonb("attributes").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.sku, table.brand, table.locale] }),
+]);
+
+// Localized document data - stores translations for document names and URLs
+export const productDocumentsLocalized = pgTable("product_documents_localized", {
+  id: varchar("id", { length: 255 }).primaryKey(),
+  sku: varchar("sku", { length: 255 }).notNull(),
+  brand: varchar("brand", { length: 255 }).notNull(),
+  locale: varchar("locale", { length: 10 }).notNull(),
+  documentType: varchar("document_type", { length: 100 }).notNull(),
+  documentName: text("document_name").notNull(),
+  url: text("url").notNull(),
+  sourceUrl: text("source_url"),
+  salsifyId: varchar("salsify_id", { length: 255 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const insertSerialMappingSchema = createInsertSchema(serialMappings).omit({
   id: true,
   createdAt: true,
@@ -83,6 +125,15 @@ export const insertProductDocumentSchema = createInsertSchema(productDocuments).
   createdAt: true,
 });
 
+export const insertProductLocalizedSchema = createInsertSchema(productsLocalized).omit({
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertProductDocumentLocalizedSchema = createInsertSchema(productDocumentsLocalized).omit({
+  createdAt: true,
+});
+
 export type SerialMapping = typeof serialMappings.$inferSelect;
 export type InsertSerialMapping = z.infer<typeof insertSerialMappingSchema>;
 export type ApiCache = typeof apiCache.$inferSelect;
@@ -93,3 +144,7 @@ export type ProductAsset = typeof productAssets.$inferSelect;
 export type InsertProductAsset = z.infer<typeof insertProductAssetSchema>;
 export type ProductDocument = typeof productDocuments.$inferSelect;
 export type InsertProductDocument = z.infer<typeof insertProductDocumentSchema>;
+export type ProductLocalized = typeof productsLocalized.$inferSelect;
+export type InsertProductLocalized = z.infer<typeof insertProductLocalizedSchema>;
+export type ProductDocumentLocalized = typeof productDocumentsLocalized.$inferSelect;
+export type InsertProductDocumentLocalized = z.infer<typeof insertProductDocumentLocalizedSchema>;
