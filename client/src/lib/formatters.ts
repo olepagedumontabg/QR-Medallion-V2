@@ -96,3 +96,21 @@ export function formatDocumentType(documentType: string): string {
 
   return pluralToSingular[documentType] || documentType;
 }
+
+/**
+ * Optimize Cloudinary image URLs by adding auto format and quality parameters
+ * Transforms: https://res.cloudinary.com/.../upload/v... → https://res.cloudinary.com/.../upload/f_auto,q_auto/v...
+ * This enables automatic format selection and quality optimization for smaller file sizes
+ */
+export function optimizeCloudinaryUrl(url: string): string {
+  if (!url.includes('cloudinary.com')) {
+    return url;
+  }
+  
+  // Replace /upload/ with /upload/f_auto,q_auto/ if not already optimized
+  if (url.includes('/upload/f_auto,q_auto/')) {
+    return url;
+  }
+  
+  return url.replace('/upload/', '/upload/f_auto,q_auto/');
+}
