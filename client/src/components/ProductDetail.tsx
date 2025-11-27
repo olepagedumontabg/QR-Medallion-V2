@@ -9,8 +9,9 @@ import {
 import { cn } from '@/lib/utils';
 import { formatFieldLabel, formatSpecValue, formatDocumentType } from '@/lib/formatters';
 import { LocaleSelector } from '@/components/LocaleSelector';
-import { useTranslation } from '@/hooks/use-locale';
+import { useTranslation, useLocale } from '@/hooks/use-locale';
 import type { TranslationKey } from '@/lib/translations';
+import { FIELD_NAME_TRANSLATIONS } from '@/lib/translations';
 
 type WarrantyFormField = 'name' | 'sku' | 'brand' | 'description';
 
@@ -73,9 +74,16 @@ const sectionKeyMap: Record<string, TranslationKey> = {
 
 export default function ProductDetail({ product }: ProductDetailProps) {
   const { t } = useTranslation();
+  const { locale } = useLocale();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [touchStart, setTouchStart] = useState(0);
   const [touchEnd, setTouchEnd] = useState(0);
+
+  // Translate field labels based on current locale
+  const translateFieldLabel = (label: string): string => {
+    const cleanLabel = formatFieldLabel(label);
+    return FIELD_NAME_TRANSLATIONS[cleanLabel]?.[locale] || cleanLabel;
+  };
 
   const minSwipeDistance = 50;
 
@@ -368,7 +376,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                             className="flex justify-between py-3 px-2 text-sm border-b border-border/50 last:border-0 hover:bg-muted/30 transition-colors"
                             data-testid={`spec-row-${sectionId}-${index}`}
                           >
-                            <span className="text-muted-foreground font-medium">{formatFieldLabel(spec.label)}</span>
+                            <span className="text-muted-foreground font-medium">{translateFieldLabel(spec.label)}</span>
                             <span className="text-right max-w-[60%]">{formatSpecValue(spec.label, spec.value)}</span>
                           </div>
                         ))}

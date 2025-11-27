@@ -1,5 +1,19 @@
 import type { SupportedLocale } from "@/hooks/use-locale";
 
+// Field name translations for specifications
+export const FIELD_NAME_TRANSLATIONS: Record<string, Record<SupportedLocale, string>> = {
+  "UPC": { "en-US": "UPC", "en-CA": "UPC", "fr-CA": "UPC" },
+  "Product Length": { "en-US": "Product Length", "en-CA": "Product Length", "fr-CA": "Longueur du produit" },
+  "Product Width": { "en-US": "Product Width", "en-CA": "Product Width", "fr-CA": "Largeur du produit" },
+  "Product Height": { "en-US": "Product Height", "en-CA": "Product Height", "fr-CA": "Hauteur du produit" },
+  "Product Depth": { "en-US": "Product Depth", "en-CA": "Product Depth", "fr-CA": "Profondeur du produit" },
+  "Color": { "en-US": "Color", "en-CA": "Colour", "fr-CA": "Couleur" },
+  "Material": { "en-US": "Material", "en-CA": "Material", "fr-CA": "Matériau" },
+  "Weight": { "en-US": "Weight", "en-CA": "Weight", "fr-CA": "Poids" },
+  "Finish": { "en-US": "Finish", "en-CA": "Finish", "fr-CA": "Finition" },
+  "Style": { "en-US": "Style", "en-CA": "Style", "fr-CA": "Style" },
+};
+
 type TranslationKey =
   | "sku"
   | "serialNumber"
