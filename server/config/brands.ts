@@ -23,11 +23,11 @@ export interface BrandInfo {
 export const brandConfig: Record<string, BrandInfo> = {
   Neptune: {
     name: "Neptune",
-    logo: "https://res.cloudinary.com/american-bath-group/image/upload/c_crop,w_1000,h_200/v1678801227/abg-graphics/logos/produits-neptune/png/produits-neptune-wordmark-white.png",
+    logo: "https://res.cloudinary.com/american-bath-group/image/upload/v1725386764/abg-graphics/logos/produits-neptune/eps/produits-neptune-2c-stacked.eps",
     favicon: "/neptune-favicon.ico",
     phone: "1-866-463-7886",
     email: "info@produitsneptune.com",
-    headerColor: "#97D700",
+    headerColor: "#FFFFFF",
     maintenanceUrl: "https://produitsneptune.com/services/product-maintenance",
     warrantyPageUrl: "https://produitsneptune.com/services/warranty",
     warrantyFormUrl: "https://produitsneptune.com/contact-us/general-inquiry",
