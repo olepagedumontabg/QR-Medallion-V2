@@ -40,8 +40,8 @@ export function LocaleSelector() {
         <Button
           variant="ghost"
           size="sm"
-          // Changed: "px-2" -> "px-0" to remove the 8px horizontal padding
-          className="gap-2 text-inherit hover:bg-black/5 px-0"
+          // Changed: "text-inherit" -> "text-[#0F1729]"
+          className="gap-2 text-[#0F1729] hover:bg-black/5 px-0"
           data-testid="button-locale-selector"
           aria-label={t("changeLanguage")}
         >
