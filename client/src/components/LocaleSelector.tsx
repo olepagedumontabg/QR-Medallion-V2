@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useLocale, useTranslation, SUPPORTED_LOCALES, type SupportedLocale } from "@/hooks/use-locale";
 import type { TranslationKey } from "@/lib/translations";
 
-// Text to display in the dropdown menu items (matching the reference)
+// Text to display in the dropdown menu items
 const LOCALE_LABELS: Record<SupportedLocale, string> = {
   'en-US': 'English',
   'en-CA': 'English',
@@ -23,7 +23,7 @@ const TRIGGER_LABELS: Record<SupportedLocale, string> = {
   'fr-CA': 'fr',
 };
 
-// Flag URLs from the reference snippet
+// Flag URLs
 const LOCALE_FLAGS: Record<SupportedLocale, string> = {
   'en-US': 'https://res.cloudinary.com/american-bath-group/image/upload/v1621534606/websites-product-info-and-content/shared/website-icons/languagedropdown-flagusa.png',
   'en-CA': 'https://res.cloudinary.com/american-bath-group/image/upload/v1621534606/websites-product-info-and-content/shared/website-icons/languagedropdown-flagca.png',
@@ -40,7 +40,8 @@ export function LocaleSelector() {
         <Button
           variant="ghost"
           size="sm"
-          className="gap-2 text-inherit hover:bg-black/5 px-2"
+          // Changed: "px-2" -> "px-0" to remove the 8px horizontal padding
+          className="gap-2 text-inherit hover:bg-black/5 px-0"
           data-testid="button-locale-selector"
           aria-label={t("changeLanguage")}
         >
