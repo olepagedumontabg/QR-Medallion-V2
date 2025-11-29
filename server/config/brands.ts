@@ -38,11 +38,11 @@ export const brandConfig: Record<string, BrandInfo> = {
   },
   Maax: {
     name: "Maax",
-    logo: "https://res.cloudinary.com/american-bath-group/image/upload/v1626460181/abg-graphics/logos/maax/maax-logo/png/maax-en-slogan-white.png",
+    logo: "https://res.cloudinary.com/american-bath-group/image/upload/v1626460181/abg-graphics/logos/maax/maax-logo/png/maax-corporate-black.png",
     favicon: "/maax-favicon.ico",
     phone: "1-877-438-6229",
     email: "support@maax.com",
-    headerColor: "#000000",
+    headerColor: "#FFFFFF",
     maintenanceUrl: "https://maax.com/services/product-maintenance",
     warrantyPageUrl: "https://maax.com/services/warranty",
     warrantyFormUrl: "https://maax.com/services/contact/general-inquiry",
@@ -53,11 +53,11 @@ export const brandConfig: Record<string, BrandInfo> = {
   },
   Dreamline: {
     name: "Dreamline",
-    logo: "https://res.cloudinary.com/american-bath-group/image/upload/v1744654351/websites-product-info-and-content/dreamline/content/common/logo/dreamline-logo-white.png",
+    logo: "https://res.cloudinary.com/american-bath-group/image/upload/v1744651668/websites-product-info-and-content/dreamline/content/common/logo/dreamline-logo-black.svg",
     favicon: "/favicon.ico",
     phone: "1-866-731-8378",
     email: "support@dreamline.com",
-    headerColor: "#2c3e50",
+    headerColor: "#FFFFFF",
     maintenanceUrl: "https://dreamline.com/product-maintenance",
     warrantyPageUrl: "https://dreamline.com/warranty"
   },
