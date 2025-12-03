@@ -61,6 +61,43 @@ function findColumnIndex(headers: string[], field: keyof typeof COLUMN_ALIASES):
 }
 
 /**
+ * Normalize brand name to proper case (e.g., "NEPTUNE" → "Neptune", "DREAMLINE" → "Dreamline")
+ * Handles multi-word brands like "AMERICAN BATH" → "American Bath"
+ */
+function normalizeBrandName(brand: string): string {
+  if (!brand) return brand;
+  
+  return brand
+    .toLowerCase()
+    .split(/[\s-]+/) // Split on spaces or hyphens
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' '); // Rejoin with spaces (adjust if hyphenated brands needed)
+}
+
+/**
+ * Ensure value is treated as a string, preventing scientific notation
+ * Handles cases where CSV parsers might interpret large numbers
+ */
+function ensureString(value: string): string {
+  if (!value) return value;
+  
+  const trimmed = value.trim();
+  
+  // Check if the value looks like scientific notation (e.g., "1.35E+12")
+  const scientificMatch = trimmed.match(/^(\d+\.?\d*)[eE]([+-]?\d+)$/);
+  if (scientificMatch) {
+    // Convert scientific notation back to full number string
+    const num = parseFloat(trimmed);
+    if (!isNaN(num)) {
+      // Use toFixed with enough precision, then remove trailing zeros
+      return num.toLocaleString('fullwide', { useGrouping: false });
+    }
+  }
+  
+  return trimmed;
+}
+
+/**
  * Parse date string in various formats to UTC timestamp
  * Supports: YYYYMMDD, YYYY/MM/DD, YYYY-MM-DD, MM/DD/YYYY, DD.MM.YYYY
  */
@@ -139,14 +176,21 @@ function parseCsvLine(
       throw new Error(`Line ${lineNumber}: Missing required column for Serial Number. Expected one of: ${COLUMN_ALIASES.serial.join(', ')}`);
     }
     
-    const brand = parts[brandIdx];
-    const sku = parts[skuIdx];
-    const serialNumber = parts[serialIdx];
+    const rawBrand = parts[brandIdx];
+    const rawSku = parts[skuIdx];
+    const rawSerialNumber = parts[serialIdx];
     const dateScannedStr = dateIdx !== -1 ? parts[dateIdx] : null;
     
-    if (!brand || !sku || !serialNumber) {
+    if (!rawBrand || !rawSku || !rawSerialNumber) {
       throw new Error(`Line ${lineNumber}: Missing required field values`);
     }
+    
+    // Normalize brand name (NEPTUNE → Neptune)
+    const brand = normalizeBrandName(rawBrand);
+    
+    // Ensure SKU and serial number are treated as strings (prevent scientific notation)
+    const sku = ensureString(rawSku);
+    const serialNumber = ensureString(rawSerialNumber);
     
     if (!dateScannedStr || !dateScannedStr.trim()) {
       throw new Error(`Line ${lineNumber}: Date column is required but missing or empty. Expected one of: ${COLUMN_ALIASES.date.join(', ')}`);
