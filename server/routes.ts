@@ -105,27 +105,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const result = await importMultipleFilesFromFtp();
       
-      if (!result.success && result.errors.length > 0) {
-        return res.status(400).json({
-          success: false,
-          message: 'FTP import failed',
-          totalRecordsProcessed: result.totalRecordsProcessed,
-          totalRecordsImported: result.totalRecordsImported,
-          fileResults: result.fileResults.map(fr => ({
-            filename: fr.filename,
-            success: fr.result.success,
-            recordsProcessed: fr.result.recordsProcessed,
-            recordsImported: fr.result.recordsImported,
-            errors: fr.result.errors,
-          })),
-          errors: result.errors,
-          timestamp: result.timestamp.toISOString(),
-        });
-      }
+      // Collect all errors (top-level + per-file errors)
+      const allErrors = [
+        ...result.errors,
+        ...result.fileResults.flatMap(fr => fr.result.errors),
+      ];
       
-      res.json({
+      // Determine appropriate response based on success/failure
+      const successfulFiles = result.fileResults.filter(fr => fr.result.success).length;
+      const failedFiles = result.fileResults.filter(fr => !fr.result.success).length;
+      
+      const responseBody = {
         success: result.success,
-        message: `Successfully imported ${result.totalRecordsImported} serial mappings from ${result.fileResults.filter(fr => fr.result.success).length} file(s)`,
+        message: result.success 
+          ? `Successfully imported ${result.totalRecordsImported} serial mappings from ${successfulFiles} file(s)${failedFiles > 0 ? ` (${failedFiles} file(s) failed)` : ''}`
+          : allErrors.length > 0 
+            ? 'FTP import failed: ' + allErrors[0]
+            : 'FTP import failed: No files were successfully imported',
         totalRecordsProcessed: result.totalRecordsProcessed,
         totalRecordsImported: result.totalRecordsImported,
         fileResults: result.fileResults.map(fr => ({
@@ -135,9 +131,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
           recordsImported: fr.result.recordsImported,
           errors: fr.result.errors,
         })),
-        errors: result.errors,
+        errors: allErrors,
         timestamp: result.timestamp.toISOString(),
-      });
+      };
+      
+      // Return 400 only for complete failure (no files imported), 200 for success or partial success
+      if (!result.success) {
+        return res.status(400).json(responseBody);
+      }
+      
+      res.json(responseBody);
     } catch (error) {
       console.error('Error in FTP import:', error);
       res.status(500).json({
