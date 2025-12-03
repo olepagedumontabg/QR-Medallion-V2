@@ -62,12 +62,19 @@ function findColumnIndex(headers: string[], field: keyof typeof COLUMN_ALIASES):
 
 /**
  * Parse date string in various formats to UTC timestamp
- * Supports: YYYY/MM/DD, YYYY-MM-DD, MM/DD/YYYY, DD.MM.YYYY
+ * Supports: YYYYMMDD, YYYY/MM/DD, YYYY-MM-DD, MM/DD/YYYY, DD.MM.YYYY
  */
 function parseDate(dateStr: string): Date | null {
   if (!dateStr || !dateStr.trim()) return null;
   
   const trimmed = dateStr.trim();
+  
+  // Try YYYYMMDD format (ERP format - no separators)
+  const compactMatch = trimmed.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (compactMatch) {
+    const [, year, month, day] = compactMatch;
+    return new Date(Date.UTC(parseInt(year), parseInt(month) - 1, parseInt(day)));
+  }
   
   // Try YYYY/MM/DD or YYYY-MM-DD format
   const isoMatch = trimmed.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
@@ -147,7 +154,7 @@ function parseCsvLine(
     
     const dateScanned = parseDate(dateScannedStr);
     if (!dateScanned) {
-      throw new Error(`Line ${lineNumber}: Invalid date format: "${dateScannedStr}". Expected: YYYY/MM/DD, YYYY-MM-DD, MM/DD/YYYY, or DD.MM.YYYY`);
+      throw new Error(`Line ${lineNumber}: Invalid date format: "${dateScannedStr}". Expected: YYYYMMDD, YYYY/MM/DD, YYYY-MM-DD, MM/DD/YYYY, or DD.MM.YYYY`);
     }
     
     return {
