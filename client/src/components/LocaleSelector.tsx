@@ -30,9 +30,23 @@ const LOCALE_FLAGS: Record<SupportedLocale, string> = {
   'fr-CA': 'https://res.cloudinary.com/american-bath-group/image/upload/v1621534606/websites-product-info-and-content/shared/website-icons/languagedropdown-flagca.png',
 };
 
-export function LocaleSelector() {
+interface LocaleSelectorProps {
+  availableLocales?: string[];
+}
+
+export function LocaleSelector({ availableLocales }: LocaleSelectorProps) {
   const { locale, setLocale } = useLocale();
   const { t } = useTranslation();
+
+  // Filter to only show locales that have product data available
+  const localesToShow = availableLocales && availableLocales.length > 0
+    ? SUPPORTED_LOCALES.filter(loc => availableLocales.includes(loc))
+    : SUPPORTED_LOCALES;
+
+  // Don't render if only one locale is available
+  if (localesToShow.length <= 1) {
+    return null;
+  }
 
   return (
     <DropdownMenu>
@@ -40,7 +54,6 @@ export function LocaleSelector() {
         <Button
           variant="ghost"
           size="sm"
-          // Changed: "text-inherit" -> "text-[#0F1729]"
           className="gap-2 text-[#0F1729] hover:bg-black/5 px-0"
           data-testid="button-locale-selector"
           aria-label={t("changeLanguage")}
@@ -61,7 +74,7 @@ export function LocaleSelector() {
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-[150px]">
-        {SUPPORTED_LOCALES.map((loc) => (
+        {localesToShow.map((loc) => (
           <DropdownMenuItem
             key={loc}
             onClick={() => setLocale(loc)}

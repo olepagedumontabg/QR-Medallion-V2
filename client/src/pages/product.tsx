@@ -42,6 +42,7 @@ interface ProductData {
   features: string[];
   guides: Array<{ name: string; type: string; size: string; url: string }>;
   specSheets: Array<{ name: string; type: string; size: string; url: string }>;
+  availableLocales?: string[];
 }
 
 export default function ProductPage() {

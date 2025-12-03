@@ -64,6 +64,7 @@ export interface ProductData {
   features: string[];
   guides: Array<{ name: string; type: string; size: string; url: string }>;
   specSheets: Array<{ name: string; type: string; size: string; url: string }>;
+  availableLocales?: string[];
 }
 
 /**
@@ -376,6 +377,10 @@ export async function lookupProductBySerial(
 
   // Set the serial number as the product ID
   productData.id = serialNumber;
+
+  // Get available locales for this product
+  const availableLocales = await storage.getAvailableLocales(mapping.sku, mapping.brand);
+  productData.availableLocales = availableLocales;
 
   return productData;
 }

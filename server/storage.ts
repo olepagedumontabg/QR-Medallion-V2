@@ -63,6 +63,7 @@ export interface IStorage {
     documents: ProductDocument[];
     localizedDocuments: ProductDocumentLocalized[];
   }>;
+  getAvailableLocales(sku: string, brand: string): Promise<SupportedLocale[]>;
   importLocalizedProductData(data: {
     products: InsertProduct[];
     localizedProducts: InsertProductLocalized[];
@@ -267,6 +268,10 @@ export class MemStorage implements IStorage {
       localizedProduct: undefined,
       localizedDocuments: [],
     };
+  }
+
+  async getAvailableLocales(_sku: string, _brand: string): Promise<SupportedLocale[]> {
+    return [DEFAULT_LOCALE];
   }
 
   async importLocalizedProductData(data: {
@@ -625,6 +630,26 @@ class DbStorage implements IStorage {
         localizedDocuments,
       };
     });
+  }
+
+  async getAvailableLocales(sku: string, brand: string): Promise<SupportedLocale[]> {
+    const results = await db
+      .select({ locale: productsLocalized.locale })
+      .from(productsLocalized)
+      .where(
+        and(
+          eq(productsLocalized.sku, sku),
+          eq(productsLocalized.brand, brand)
+        )
+      );
+    
+    const locales = results.map(r => r.locale as SupportedLocale);
+    
+    if (locales.length === 0) {
+      return [DEFAULT_LOCALE];
+    }
+    
+    return locales;
   }
 
   async importLocalizedProductData(data: {

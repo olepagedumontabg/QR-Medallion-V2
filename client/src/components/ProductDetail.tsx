@@ -47,6 +47,7 @@ interface ProductData {
   features: string[];
   guides: Array<{ name: string; type: string; size: string; url: string }>;
   specSheets: Array<{ name: string; type: string; size: string; url: string }>;
+  availableLocales?: string[];
 }
 
 interface ProductDetailProps {
@@ -158,7 +159,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
           {/* Locale Selector */}
           {/* ml-auto pushes it to the right edge of the Inner Container */}
           <div className="flex items-center ml-auto">
-            <LocaleSelector />
+            <LocaleSelector availableLocales={product.availableLocales} />
           </div>
 
         </div>
