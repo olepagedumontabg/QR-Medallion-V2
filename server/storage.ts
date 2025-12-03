@@ -633,8 +633,9 @@ class DbStorage implements IStorage {
   }
 
   async getAvailableLocales(sku: string, brand: string): Promise<SupportedLocale[]> {
+    // Get all localized product entries, excluding placeholder/unknown products
     const results = await db
-      .select({ locale: productsLocalized.locale })
+      .select({ locale: productsLocalized.locale, productName: productsLocalized.productName })
       .from(productsLocalized)
       .where(
         and(
@@ -643,13 +644,16 @@ class DbStorage implements IStorage {
         )
       );
     
-    const locales = results.map(r => r.locale as SupportedLocale);
+    // Filter out placeholder entries (products with "Unknown Product" name indicate no real translation)
+    const validLocales = results
+      .filter(r => r.productName && r.productName !== 'Unknown Product')
+      .map(r => r.locale as SupportedLocale);
     
-    if (locales.length === 0) {
+    if (validLocales.length === 0) {
       return [DEFAULT_LOCALE];
     }
     
-    return locales;
+    return validLocales;
   }
 
   async importLocalizedProductData(data: {
