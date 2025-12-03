@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { lookupProductBySerial } from "./services/productApi";
-import { importFromFtp, importFromCsvString, type FtpConfig } from "./services/ftpImport";
+import { importFromFtp, importFromCsvString, importMultipleFilesFromFtp, type FtpConfig } from "./services/ftpImport";
 import { parseSalsifyWebhook, parseSalsifyWebhookLocalized } from "./services/salsifyParser";
 import { SUPPORTED_LOCALES, DEFAULT_LOCALE, type SupportedLocale } from "@shared/schema";
 import { z } from "zod";
@@ -91,6 +91,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
         success: false,
         recordsProcessed: 0,
         recordsImported: 0,
+        errors: [error instanceof Error ? error.message : 'Unknown error'],
+        timestamp: new Date().toISOString(),
+      });
+    }
+  });
+  
+  // FTP import endpoint - imports serial mappings from configured FTP server
+  // Reads configuration from secrets: FTP_HOST, FTP_USER, FTP_PASSWORD, FTP_PATH, FTP_FILENAMES
+  app.post("/api/admin/import-from-ftp", async (req, res) => {
+    try {
+      console.log('Starting FTP import...');
+      
+      const result = await importMultipleFilesFromFtp();
+      
+      if (!result.success && result.errors.length > 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'FTP import failed',
+          totalRecordsProcessed: result.totalRecordsProcessed,
+          totalRecordsImported: result.totalRecordsImported,
+          fileResults: result.fileResults.map(fr => ({
+            filename: fr.filename,
+            success: fr.result.success,
+            recordsProcessed: fr.result.recordsProcessed,
+            recordsImported: fr.result.recordsImported,
+            errors: fr.result.errors,
+          })),
+          errors: result.errors,
+          timestamp: result.timestamp.toISOString(),
+        });
+      }
+      
+      res.json({
+        success: result.success,
+        message: `Successfully imported ${result.totalRecordsImported} serial mappings from ${result.fileResults.filter(fr => fr.result.success).length} file(s)`,
+        totalRecordsProcessed: result.totalRecordsProcessed,
+        totalRecordsImported: result.totalRecordsImported,
+        fileResults: result.fileResults.map(fr => ({
+          filename: fr.filename,
+          success: fr.result.success,
+          recordsProcessed: fr.result.recordsProcessed,
+          recordsImported: fr.result.recordsImported,
+          errors: fr.result.errors,
+        })),
+        errors: result.errors,
+        timestamp: result.timestamp.toISOString(),
+      });
+    } catch (error) {
+      console.error('Error in FTP import:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Internal server error during FTP import',
         errors: [error instanceof Error ? error.message : 'Unknown error'],
         timestamp: new Date().toISOString(),
       });

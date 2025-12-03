@@ -16,11 +16,53 @@ export interface ImportResult {
   recordsImported: number;
   errors: string[];
   timestamp: Date;
+  filesProcessed?: string[];
+}
+
+export interface MultiFileImportResult {
+  success: boolean;
+  totalRecordsProcessed: number;
+  totalRecordsImported: number;
+  fileResults: { filename: string; result: ImportResult }[];
+  errors: string[];
+  timestamp: Date;
+}
+
+/**
+ * Column alias configuration for flexible CSV header matching
+ * Each field maps to an array of acceptable column names (case-insensitive)
+ */
+const COLUMN_ALIASES: Record<string, string[]> = {
+  brand: ['brand'],
+  sku: ['sku', 'material', 'item', 'product'],
+  serial: ['serial', 'serial_number', 'serialnumber', 'qr code id', 'qr_code_id', 'qrcodeid', 'qr code'],
+  date: ['date', 'date_scanned', 'datescanned', 'created on', 'created_on', 'createdon', 'scan date', 'scan_date', 'production date', 'production_date'],
+};
+
+/**
+ * Find column index by checking against all aliases for a field
+ * Returns -1 if no matching column found
+ */
+function findColumnIndex(headers: string[], field: keyof typeof COLUMN_ALIASES): number {
+  const aliases = COLUMN_ALIASES[field];
+  const normalizedHeaders = headers.map(h => h.toLowerCase().trim());
+  
+  for (const alias of aliases) {
+    // First try exact match
+    const exactIdx = normalizedHeaders.findIndex(h => h === alias);
+    if (exactIdx !== -1) return exactIdx;
+    
+    // Then try partial match (contains)
+    const partialIdx = normalizedHeaders.findIndex(h => h.includes(alias) || alias.includes(h));
+    if (partialIdx !== -1) return partialIdx;
+  }
+  
+  return -1;
 }
 
 /**
  * Parse date string in various formats to UTC timestamp
- * Supports: YYYY/MM/DD, YYYY-MM-DD, MM/DD/YYYY
+ * Supports: YYYY/MM/DD, YYYY-MM-DD, MM/DD/YYYY, DD.MM.YYYY
  */
 function parseDate(dateStr: string): Date | null {
   if (!dateStr || !dateStr.trim()) return null;
@@ -41,6 +83,13 @@ function parseDate(dateStr: string): Date | null {
     return new Date(Date.UTC(parseInt(year), parseInt(month) - 1, parseInt(day)));
   }
   
+  // Try DD.MM.YYYY format (European)
+  const euMatch = trimmed.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+  if (euMatch) {
+    const [, day, month, year] = euMatch;
+    return new Date(Date.UTC(parseInt(year), parseInt(month) - 1, parseInt(day)));
+  }
+  
   // Try standard Date parsing as fallback
   const parsed = new Date(trimmed);
   if (!isNaN(parsed.getTime())) {
@@ -51,8 +100,8 @@ function parseDate(dateStr: string): Date | null {
 }
 
 /**
- * Parse CSV line into serial mapping
- * Expected format with header: Brand,SKU,Serial Number,Date Scanned
+ * Parse CSV line into serial mapping using flexible column aliases
+ * Supports various header names from different ERP systems
  */
 function parseCsvLine(
   line: string, 
@@ -66,15 +115,21 @@ function parseCsvLine(
 
   const parts = trimmed.split(',').map(p => p.trim());
   
-  // If we have headers, use them to map columns
+  // If we have headers, use flexible alias matching
   if (headers) {
-    const brandIdx = headers.findIndex(h => h.toLowerCase().includes('brand'));
-    const skuIdx = headers.findIndex(h => h.toLowerCase().includes('sku'));
-    const serialIdx = headers.findIndex(h => h.toLowerCase().includes('serial'));
-    const dateIdx = headers.findIndex(h => h.toLowerCase().includes('date'));
+    const brandIdx = findColumnIndex(headers, 'brand');
+    const skuIdx = findColumnIndex(headers, 'sku');
+    const serialIdx = findColumnIndex(headers, 'serial');
+    const dateIdx = findColumnIndex(headers, 'date');
     
-    if (brandIdx === -1 || skuIdx === -1 || serialIdx === -1) {
-      throw new Error(`Line ${lineNumber}: Missing required columns (Brand, SKU, Serial Number)`);
+    if (brandIdx === -1) {
+      throw new Error(`Line ${lineNumber}: Missing required column for Brand. Expected one of: ${COLUMN_ALIASES.brand.join(', ')}`);
+    }
+    if (skuIdx === -1) {
+      throw new Error(`Line ${lineNumber}: Missing required column for SKU. Expected one of: ${COLUMN_ALIASES.sku.join(', ')}`);
+    }
+    if (serialIdx === -1) {
+      throw new Error(`Line ${lineNumber}: Missing required column for Serial Number. Expected one of: ${COLUMN_ALIASES.serial.join(', ')}`);
     }
     
     const brand = parts[brandIdx];
@@ -87,12 +142,12 @@ function parseCsvLine(
     }
     
     if (!dateScannedStr || !dateScannedStr.trim()) {
-      throw new Error(`Line ${lineNumber}: Date Scanned is required but missing or empty`);
+      throw new Error(`Line ${lineNumber}: Date column is required but missing or empty. Expected one of: ${COLUMN_ALIASES.date.join(', ')}`);
     }
     
     const dateScanned = parseDate(dateScannedStr);
     if (!dateScanned) {
-      throw new Error(`Line ${lineNumber}: Invalid date format in Date Scanned: "${dateScannedStr}". Expected: YYYY/MM/DD, YYYY-MM-DD, or MM/DD/YYYY`);
+      throw new Error(`Line ${lineNumber}: Invalid date format: "${dateScannedStr}". Expected: YYYY/MM/DD, YYYY-MM-DD, MM/DD/YYYY, or DD.MM.YYYY`);
     }
     
     return {
@@ -103,13 +158,23 @@ function parseCsvLine(
     };
   }
   
-  // Legacy format without Date Scanned is no longer supported
-  throw new Error(`Line ${lineNumber}: CSV must include headers with Date Scanned column. Legacy format (serial_number,sku,brand) is no longer supported.`);
+  // Legacy format without headers is no longer supported
+  throw new Error(`Line ${lineNumber}: CSV must include a header row. Supported column names: Brand, SKU/Material, Serial Number/QR Code ID, Date/Created On`);
+}
+
+/**
+ * Check if a line looks like a header row by checking for known column aliases
+ */
+function isHeaderLine(line: string): boolean {
+  const lowerLine = line.toLowerCase();
+  // Check if line contains any of our known column aliases
+  const allAliases = Object.values(COLUMN_ALIASES).flat();
+  return allAliases.some(alias => lowerLine.includes(alias));
 }
 
 /**
  * Parse CSV content into serial mappings
- * Supports both header-based and legacy formats
+ * Uses flexible column alias matching for ERP compatibility
  */
 function parseCsvContent(content: string): InsertSerialMapping[] {
   const lines = content.split('\n').map(l => l.trim()).filter(l => l.length > 0);
@@ -120,19 +185,18 @@ function parseCsvContent(content: string): InsertSerialMapping[] {
     return mappings;
   }
   
-  // Check if first line is a header (contains "Brand", "SKU", "Serial")
+  // Check if first line is a header using our alias detection
   const firstLine = lines[0];
-  const isHeaderRow = /brand|sku|serial/i.test(firstLine);
+  const hasHeader = isHeaderLine(firstLine);
   
-  let headers: string[] | null = null;
-  let startIndex = 0;
-  
-  if (isHeaderRow) {
-    headers = firstLine.split(',').map(h => h.trim());
-    startIndex = 1; // Skip header row
+  if (!hasHeader) {
+    throw new Error('CSV must include a header row with column names. Supported columns: Brand, SKU/Material, Serial Number/QR Code ID, Date/Created On');
   }
+  
+  const headers = firstLine.split(',').map(h => h.trim());
+  console.log(`Detected CSV headers: ${headers.join(', ')}`);
 
-  for (let i = startIndex; i < lines.length; i++) {
+  for (let i = 1; i < lines.length; i++) {
     try {
       const mapping = parseCsvLine(lines[i], i + 1, headers);
       if (mapping) {
@@ -263,5 +327,170 @@ export async function importFromCsvString(csvContent: string): Promise<ImportRes
     console.error('CSV import error:', errorMessage);
   }
 
+  return result;
+}
+
+/**
+ * Get FTP configuration from environment secrets
+ * Required secrets: FTP_HOST, FTP_USER, FTP_PASSWORD
+ * Optional: FTP_PORT (default: 21), FTP_SECURE (default: false)
+ */
+export function getFtpConfigFromEnv(): FtpConfig | null {
+  const host = process.env.FTP_HOST;
+  const user = process.env.FTP_USER;
+  const password = process.env.FTP_PASSWORD;
+  
+  if (!host || !user || !password) {
+    console.error('Missing required FTP secrets: FTP_HOST, FTP_USER, FTP_PASSWORD');
+    return null;
+  }
+  
+  return {
+    host,
+    user,
+    password,
+    port: parseInt(process.env.FTP_PORT || '21', 10),
+    secure: process.env.FTP_SECURE === 'true',
+  };
+}
+
+/**
+ * Get file path and filenames from environment
+ * Required: FTP_PATH, FTP_FILENAMES (comma-separated list)
+ */
+export function getFtpFilesFromEnv(): { path: string; filenames: string[] } | null {
+  const path = process.env.FTP_PATH;
+  const filenamesStr = process.env.FTP_FILENAMES;
+  
+  if (!path) {
+    console.error('Missing required FTP secret: FTP_PATH');
+    return null;
+  }
+  
+  if (!filenamesStr) {
+    console.error('Missing required FTP secret: FTP_FILENAMES');
+    return null;
+  }
+  
+  const filenames = filenamesStr.split(',').map(f => f.trim()).filter(f => f.length > 0);
+  
+  if (filenames.length === 0) {
+    console.error('FTP_FILENAMES is empty or invalid');
+    return null;
+  }
+  
+  return { path, filenames };
+}
+
+/**
+ * Import multiple CSV files from FTP server using environment secrets
+ * Reads configuration from: FTP_HOST, FTP_USER, FTP_PASSWORD, FTP_PATH, FTP_FILENAMES
+ */
+export async function importMultipleFilesFromFtp(): Promise<MultiFileImportResult> {
+  const result: MultiFileImportResult = {
+    success: false,
+    totalRecordsProcessed: 0,
+    totalRecordsImported: 0,
+    fileResults: [],
+    errors: [],
+    timestamp: new Date(),
+  };
+  
+  // Get FTP configuration from environment
+  const config = getFtpConfigFromEnv();
+  if (!config) {
+    result.errors.push('FTP configuration missing. Please set FTP_HOST, FTP_USER, and FTP_PASSWORD secrets.');
+    return result;
+  }
+  
+  // Get file paths from environment
+  const files = getFtpFilesFromEnv();
+  if (!files) {
+    result.errors.push('FTP file configuration missing. Please set FTP_PATH and FTP_FILENAMES secrets.');
+    return result;
+  }
+  
+  const client = new ftp.Client();
+  client.ftp.verbose = false;
+  
+  try {
+    // Connect to FTP server
+    await client.access({
+      host: config.host,
+      port: config.port,
+      user: config.user,
+      password: config.password,
+      secure: config.secure || false,
+    });
+    
+    console.log(`Connected to FTP server: ${config.host}`);
+    
+    // Process each file
+    for (const filename of files.filenames) {
+      const remotePath = files.path.endsWith('/') 
+        ? `${files.path}${filename}` 
+        : `${files.path}/${filename}`;
+      
+      const fileResult: ImportResult = {
+        success: false,
+        recordsProcessed: 0,
+        recordsImported: 0,
+        errors: [],
+        timestamp: new Date(),
+      };
+      
+      try {
+        console.log(`Processing file: ${remotePath}`);
+        
+        // Download file to buffer
+        const { Writable } = await import('stream');
+        const chunks: Buffer[] = [];
+        
+        const writeStream = new Writable({
+          write(chunk, encoding, callback) {
+            chunks.push(chunk);
+            callback();
+          },
+        });
+        
+        await client.downloadTo(writeStream, remotePath);
+        
+        const content = Buffer.concat(chunks).toString('utf-8');
+        console.log(`Downloaded file: ${remotePath} (${content.length} bytes)`);
+        
+        // Parse and import
+        const mappings = parseCsvContent(content);
+        fileResult.recordsProcessed = mappings.length;
+        
+        const insertedCount = await storage.createSerialMappingsBulk(mappings);
+        fileResult.recordsImported = insertedCount;
+        fileResult.success = true;
+        
+        console.log(`Successfully imported ${fileResult.recordsImported} records from ${filename}`);
+        
+      } catch (error) {
+        fileResult.success = false;
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        fileResult.errors.push(errorMessage);
+        console.error(`Error processing ${filename}:`, errorMessage);
+      }
+      
+      result.fileResults.push({ filename, result: fileResult });
+      result.totalRecordsProcessed += fileResult.recordsProcessed;
+      result.totalRecordsImported += fileResult.recordsImported;
+    }
+    
+    // Overall success if at least one file was imported successfully
+    result.success = result.fileResults.some(fr => fr.result.success);
+    
+  } catch (error) {
+    result.success = false;
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    result.errors.push(`FTP connection error: ${errorMessage}`);
+    console.error('FTP connection error:', errorMessage);
+  } finally {
+    client.close();
+  }
+  
   return result;
 }
