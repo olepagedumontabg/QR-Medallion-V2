@@ -95,6 +95,13 @@ Preferred communication style: Simple, everyday language.
 - Stores translated document names and locale-specific document URLs
 - Child table to product_documents - allows same document type to have different translations per locale
 
+**Webhook Logs Table**
+- Primary key: `id` (serial)
+- Fields: `id`, `received_at`, `status`, `locale`, `brand`, `download_url`, `payload_type`, `source_ip`, `products_count`, `localized_products_count`, `assets_count`, `documents_count`, `error_message`, `duration_ms`, `updated_at`
+- Tracks all Salsify webhook import attempts with status progression
+- Status values: received, downloading, parsing, importing, succeeded, failed
+- Provides production-accessible audit trail for debugging import issues
+
 **Schema Management**
 - Drizzle Kit for migrations and schema synchronization
 - Zod integration for runtime validation of database operations
@@ -139,6 +146,14 @@ Preferred communication style: Simple, everyday language.
   - Optional brand filter parameter to import only products matching a specific brand
   - Single JSON file can contain mixed-brand products - each imported with correct brand
   - Error handling for download failures with 502 status and detailed error messages
+- Webhook status tracking (`/api/admin/webhook-logs`):
+  - Provides audit trail for all webhook import attempts in production
+  - Tracks status progression: received → downloading → parsing → importing → succeeded/failed
+  - Logs timing (duration_ms), source IP, payload type (notification/direct), locale, and brand
+  - Captures import counts (products, localized products, assets, documents)
+  - Records error messages for failed imports
+  - GET endpoint returns up to 100 most recent logs, sorted by received_at descending
+  - Useful for production monitoring since server logs are not directly accessible
 - Deterministic ID generation ensures import idempotency:
   - Product assets use pattern: `${sku}-${brand}-${assetType}`
   - Product documents use pattern: `${sku}-${brand}-${documentType}-${salsifyId || name}`
