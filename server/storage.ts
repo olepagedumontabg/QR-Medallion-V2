@@ -13,6 +13,8 @@ import {
   type InsertProductLocalized,
   type ProductDocumentLocalized,
   type InsertProductDocumentLocalized,
+  type WebhookLog,
+  type InsertWebhookLog,
   serialMappings,
   apiCache,
   products,
@@ -20,6 +22,7 @@ import {
   productDocuments,
   productsLocalized,
   productDocumentsLocalized,
+  webhookLogs,
   LOCALE_FALLBACK_CHAIN,
   DEFAULT_LOCALE,
   type SupportedLocale,
@@ -71,6 +74,11 @@ export interface IStorage {
     documents: InsertProductDocument[];
     localizedDocuments: InsertProductDocumentLocalized[];
   }): Promise<void>;
+  
+  // Webhook log operations
+  createWebhookLog(log: InsertWebhookLog): Promise<WebhookLog>;
+  updateWebhookLog(id: number, updates: Partial<InsertWebhookLog>): Promise<WebhookLog | undefined>;
+  listWebhookLogs(limit?: number): Promise<WebhookLog[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -287,6 +295,38 @@ export class MemStorage implements IStorage {
       documents: data.documents,
     });
     console.warn('MemStorage: Localized data not persisted');
+  }
+
+  // MemStorage stubs for webhook log operations (not implemented - use DbStorage for production)
+  async createWebhookLog(_log: InsertWebhookLog): Promise<WebhookLog> {
+    console.warn('MemStorage: createWebhookLog not implemented');
+    return {
+      id: 1,
+      receivedAt: new Date(),
+      status: _log.status,
+      locale: _log.locale ?? null,
+      brand: _log.brand ?? null,
+      downloadUrl: _log.downloadUrl ?? null,
+      payloadType: _log.payloadType ?? null,
+      sourceIp: _log.sourceIp ?? null,
+      productsCount: _log.productsCount ?? null,
+      localizedProductsCount: _log.localizedProductsCount ?? null,
+      assetsCount: _log.assetsCount ?? null,
+      documentsCount: _log.documentsCount ?? null,
+      errorMessage: _log.errorMessage ?? null,
+      durationMs: _log.durationMs ?? null,
+      updatedAt: new Date(),
+    };
+  }
+
+  async updateWebhookLog(_id: number, _updates: Partial<InsertWebhookLog>): Promise<WebhookLog | undefined> {
+    console.warn('MemStorage: updateWebhookLog not implemented');
+    return undefined;
+  }
+
+  async listWebhookLogs(_limit?: number): Promise<WebhookLog[]> {
+    console.warn('MemStorage: listWebhookLogs not implemented');
+    return [];
   }
 }
 
@@ -742,6 +782,35 @@ class DbStorage implements IStorage {
         await tx.insert(productDocumentsLocalized).values(data.localizedDocuments);
       }
     });
+  }
+
+  // Webhook log operations
+  async createWebhookLog(log: InsertWebhookLog): Promise<WebhookLog> {
+    const [result] = await db
+      .insert(webhookLogs)
+      .values(log)
+      .returning();
+    return result;
+  }
+
+  async updateWebhookLog(id: number, updates: Partial<InsertWebhookLog>): Promise<WebhookLog | undefined> {
+    const [result] = await db
+      .update(webhookLogs)
+      .set({
+        ...updates,
+        updatedAt: new Date(),
+      })
+      .where(eq(webhookLogs.id, id))
+      .returning();
+    return result;
+  }
+
+  async listWebhookLogs(limit: number = 50): Promise<WebhookLog[]> {
+    return await db
+      .select()
+      .from(webhookLogs)
+      .orderBy(desc(webhookLogs.receivedAt))
+      .limit(limit);
   }
 }
 
