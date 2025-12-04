@@ -9,7 +9,8 @@ import {
 import { cn } from '@/lib/utils';
 import { formatFieldLabel, formatSpecValue } from '@/lib/formatters';
 import { LocaleSelector } from './LocaleSelector';
-import { useTranslation } from '@/hooks/use-locale';
+import { useTranslation, useLocale } from '@/hooks/use-locale';
+import { DOCUMENT_TYPE_TRANSLATIONS } from '@/lib/translations';
 
 type WarrantyFormField = 'name' | 'sku' | 'brand' | 'description';
 
@@ -65,7 +66,13 @@ const sectionIcons: Record<string, typeof Tag> = {
 
 export default function ProductDetail({ product }: ProductDetailProps) {
   const { t } = useTranslation();
+  const { locale } = useLocale();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+  const translateDocumentName = (name: string): string => {
+    const translation = DOCUMENT_TYPE_TRANSLATIONS[name];
+    return translation ? translation[locale] : name;
+  };
   const [touchStart, setTouchStart] = useState(0);
   const [touchEnd, setTouchEnd] = useState(0);
 
@@ -384,6 +391,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                     <div className="flex flex-col items-start gap-3 pt-2 pb-4">
                       {[...(product.guides || []), ...(product.specSheets || [])].map((file, index) => {
                         const downloadUrl = `/api/download?url=${encodeURIComponent(file.url)}&filename=${encodeURIComponent(file.name)}`;
+                        const translatedName = translateDocumentName(file.name);
                         return (
                           <a
                             key={index}
@@ -392,7 +400,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                             data-testid={`document-file-${index}`}
                           >
                             <span className="text-base font-medium text-foreground underline decoration-2 decoration-black underline-offset-2 text-left">
-                              {file.name}
+                              {translatedName}
                             </span>
                             <span className="text-muted-foreground text-xs ml-4 shrink-0">
                               ({file.type})

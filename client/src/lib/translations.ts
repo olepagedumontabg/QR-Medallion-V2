@@ -46,6 +46,22 @@ type TranslationKey =
   | "changeLanguage"
   | "imageOfCount";
 
+// Document type translations for the Documents section
+export const DOCUMENT_TYPE_TRANSLATIONS: Record<string, Record<SupportedLocale, string>> = {
+  "Installation Guides": { "en-US": "Installation Guides", "en-CA": "Installation Guides", "fr-CA": "Guides d'installation" },
+  "Installation Guide": { "en-US": "Installation Guide", "en-CA": "Installation Guide", "fr-CA": "Guide d'installation" },
+  "Tech Data Sheet": { "en-US": "Tech Data Sheet", "en-CA": "Tech Data Sheet", "fr-CA": "Fiche technique" },
+  "Tech Data Sheets": { "en-US": "Tech Data Sheets", "en-CA": "Tech Data Sheets", "fr-CA": "Fiches techniques" },
+  "Technical Drawing": { "en-US": "Technical Drawing", "en-CA": "Technical Drawing", "fr-CA": "Dessin technique" },
+  "Technical Drawings": { "en-US": "Technical Drawings", "en-CA": "Technical Drawings", "fr-CA": "Dessins techniques" },
+  "Specification Sheet": { "en-US": "Specification Sheet", "en-CA": "Specification Sheet", "fr-CA": "Fiche de spécifications" },
+  "Specification Sheets": { "en-US": "Specification Sheets", "en-CA": "Specification Sheets", "fr-CA": "Fiches de spécifications" },
+  "User Manual": { "en-US": "User Manual", "en-CA": "User Manual", "fr-CA": "Manuel d'utilisation" },
+  "User Manuals": { "en-US": "User Manuals", "en-CA": "User Manuals", "fr-CA": "Manuels d'utilisation" },
+  "Care Instructions": { "en-US": "Care Instructions", "en-CA": "Care Instructions", "fr-CA": "Instructions d'entretien" },
+  "Warranty Information": { "en-US": "Warranty Information", "en-CA": "Warranty Information", "fr-CA": "Informations de garantie" },
+};
+
 type Translations = {
   [locale in SupportedLocale]: {
     [key in TranslationKey]: string;
