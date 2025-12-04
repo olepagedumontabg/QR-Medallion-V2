@@ -272,25 +272,17 @@ export class SalsifyParser {
       const localizedProductName = this.extractProductNameForLocale(mergedData, this.locale);
       const localizedAttributes = this.extractAttributesForLocale(mergedData, this.locale);
       
-      // Only add localized entry if it has locale-specific data
-      if (localizedProductName !== productName || Object.keys(localizedAttributes).length > 0) {
-        result.localizedProducts.push({
-          sku,
-          brand: productBrand,
-          locale: this.locale,
-          productName: localizedProductName,
-          attributes: { ...attributes, ...localizedAttributes },
-        });
-      } else if (this.locale !== DEFAULT_LOCALE) {
-        // Even if same as default, store it for the locale if not default
-        result.localizedProducts.push({
-          sku,
-          brand: productBrand,
-          locale: this.locale,
-          productName: localizedProductName,
-          attributes,
-        });
-      }
+      // Always add entry to products_localized for ALL locales (including en-US)
+      // This ensures consistent data retrieval across all locales
+      const hasLocalizedData = localizedProductName !== productName || Object.keys(localizedAttributes).length > 0;
+      
+      result.localizedProducts.push({
+        sku,
+        brand: productBrand,
+        locale: this.locale,
+        productName: localizedProductName,
+        attributes: hasLocalizedData ? { ...attributes, ...localizedAttributes } : attributes,
+      });
 
       // Extract localized documents
       const localizedDocs = this.extractLocalizedDocuments(mergedData, sku, productBrand, this.locale);

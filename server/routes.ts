@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { lookupProductBySerial } from "./services/productApi";
 import { importFromFtp, importFromCsvString, importMultipleFilesFromFtp, type FtpConfig } from "./services/ftpImport";
-import { parseSalsifyWebhook, parseSalsifyWebhookLocalized } from "./services/salsifyParser";
+import { parseSalsifyWebhookLocalized } from "./services/salsifyParser";
 import { SUPPORTED_LOCALES, DEFAULT_LOCALE, type SupportedLocale } from "@shared/schema";
 import { z } from "zod";
 
@@ -361,63 +361,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`Starting Salsify import${brand ? ` for brand filter: ${brand}` : ' (all brands)'}, locale: ${locale}`);
       const startTime = Date.now();
 
-      // Use localized parsing if locale is specified and not default
-      if (locale !== DEFAULT_LOCALE) {
-        const parsedData = parseSalsifyWebhookLocalized(data, brand || '', locale);
+      // Always use localized parsing for ALL locales (including en-US)
+      // This ensures products_localized is populated for every locale
+      const parsedData = parseSalsifyWebhookLocalized(data, brand || '', locale);
 
-        await storage.importLocalizedProductData(parsedData);
+      await storage.importLocalizedProductData(parsedData);
 
-        const duration = Date.now() - startTime;
+      const duration = Date.now() - startTime;
 
-        console.log(`Salsify localized import completed in ${duration}ms:`, {
-          brandFilter: brand || 'all',
-          locale,
-          productsImported: parsedData.products.length,
-          localizedProductsImported: parsedData.localizedProducts.length,
-          assetsImported: parsedData.assets.length,
-          documentsImported: parsedData.documents.length,
-          localizedDocumentsImported: parsedData.localizedDocuments.length,
-        });
+      console.log(`Salsify import completed in ${duration}ms:`, {
+        brandFilter: brand || 'all',
+        locale,
+        productsImported: parsedData.products.length,
+        localizedProductsImported: parsedData.localizedProducts.length,
+        assetsImported: parsedData.assets.length,
+        documentsImported: parsedData.documents.length,
+        localizedDocumentsImported: parsedData.localizedDocuments.length,
+      });
 
-        res.json({
-          success: true,
-          locale,
-          imported: {
-            products: parsedData.products.length,
-            localizedProducts: parsedData.localizedProducts.length,
-            assets: parsedData.assets.length,
-            documents: parsedData.documents.length,
-            localizedDocuments: parsedData.localizedDocuments.length,
-          },
-          duration_ms: duration,
-        });
-      } else {
-        // Default behavior for en-US (non-localized)
-        const parsedData = parseSalsifyWebhook(data, brand || '');
-
-        await storage.importProductData(parsedData);
-
-        const duration = Date.now() - startTime;
-
-        console.log(`Salsify import completed in ${duration}ms:`, {
-          brandFilter: brand || 'all',
-          locale,
-          productsImported: parsedData.products.length,
-          assetsImported: parsedData.assets.length,
-          documentsImported: parsedData.documents.length,
-        });
-
-        res.json({
-          success: true,
-          locale,
-          imported: {
-            products: parsedData.products.length,
-            assets: parsedData.assets.length,
-            documents: parsedData.documents.length,
-          },
-          duration_ms: duration,
-        });
-      }
+      res.json({
+        success: true,
+        locale,
+        imported: {
+          products: parsedData.products.length,
+          localizedProducts: parsedData.localizedProducts.length,
+          assets: parsedData.assets.length,
+          documents: parsedData.documents.length,
+          localizedDocuments: parsedData.localizedDocuments.length,
+        },
+        duration_ms: duration,
+      });
     } catch (error) {
       if (error instanceof z.ZodError) {
         console.error("Invalid webhook payload:", error.errors);
