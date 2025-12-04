@@ -524,10 +524,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/download", async (req, res) => {
     try {
       const url = req.query.url as string;
-      const filename = req.query.filename as string;
+      const fallbackFilename = req.query.filename as string;
       
       if (!url) {
         return res.status(400).json({ error: "URL parameter is required" });
+      }
+
+      // Extract filename from fl_attachment parameter in URL if present
+      // Format: /upload/fl_attachment:filename/...
+      let downloadFilename = fallbackFilename || 'document.pdf';
+      const flAttachmentMatch = url.match(/fl_attachment:([^\/]+)/);
+      if (flAttachmentMatch && flAttachmentMatch[1]) {
+        // Decode the filename from the URL and add extension if missing
+        let extractedName = decodeURIComponent(flAttachmentMatch[1]);
+        // If extracted name doesn't have an extension, try to get it from the URL path
+        if (!extractedName.includes('.')) {
+          const urlPath = new URL(url).pathname;
+          const pathExt = urlPath.match(/\.([a-zA-Z0-9]+)$/);
+          if (pathExt) {
+            extractedName += `.${pathExt[1]}`;
+          } else {
+            extractedName += '.pdf'; // Default to PDF
+          }
+        }
+        downloadFilename = extractedName;
       }
 
       // Fetch the file from the external URL (e.g., Cloudinary)
@@ -540,7 +560,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Set headers to force download
       const contentType = response.headers.get('content-type') || 'application/pdf';
       res.setHeader('Content-Type', contentType);
-      res.setHeader('Content-Disposition', `attachment; filename="${filename || 'document.pdf'}"`);
+      res.setHeader('Content-Disposition', `attachment; filename="${downloadFilename}"`);
 
       // Stream the file to the client
       if (response.body) {
