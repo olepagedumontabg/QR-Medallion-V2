@@ -4,6 +4,75 @@ import { fieldMapping, assetFields, documentFields } from "../config/fieldMappin
 import { DEFAULT_LOCALE, type SupportedLocale } from "@shared/schema";
 
 /**
+ * Check if an image URL is valid (not a temporary/expired Salsify URL)
+ * Salsify URLs like images.salsify.com are temporary and expire
+ * Valid URLs should be from Cloudinary (res.cloudinary.com)
+ */
+function isValidImageUrl(url: string): boolean {
+  if (!url || typeof url !== 'string') return false;
+  
+  // Reject Salsify temporary URLs - they expire
+  if (url.includes('images.salsify.com') || url.includes('salsify.com/image/')) {
+    return false;
+  }
+  
+  // Accept Cloudinary URLs
+  if (url.includes('res.cloudinary.com')) {
+    return true;
+  }
+  
+  // Accept other HTTPS URLs (could be valid external sources)
+  if (url.startsWith('https://')) {
+    return true;
+  }
+  
+  return false;
+}
+
+/**
+ * Validate image URLs by checking accessibility via HEAD request
+ * Used for runtime validation of URLs that pass basic pattern checks
+ */
+async function validateImageUrl(url: string): Promise<boolean> {
+  if (!isValidImageUrl(url)) return false;
+  
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3000); // 3 second timeout
+    
+    const response = await fetch(url, { 
+      method: 'HEAD',
+      signal: controller.signal
+    });
+    
+    clearTimeout(timeout);
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Filter and validate image URLs, removing invalid/inaccessible ones
+ */
+async function filterValidImageUrls(urls: string[]): Promise<string[]> {
+  // First pass: filter out obviously invalid URLs (pattern-based)
+  const potentiallyValidUrls = urls.filter(isValidImageUrl);
+  
+  // Second pass: validate remaining URLs via HEAD requests (in parallel)
+  const validationResults = await Promise.all(
+    potentiallyValidUrls.map(async (url) => ({
+      url,
+      valid: await validateImageUrl(url)
+    }))
+  );
+  
+  return validationResults
+    .filter(result => result.valid)
+    .map(result => result.url);
+}
+
+/**
  * Transform a Cloudinary URL to force download with fl_attachment parameter
  * @param url - Original Cloudinary URL
  * @param filename - Filename to use for download
@@ -70,12 +139,12 @@ export interface ProductData {
 /**
  * Transform database product data into frontend ProductData format
  */
-function transformProductData(
+async function transformProductData(
   productRecord: any,
   assets: any[],
   documents: any[],
   brand: string
-): ProductData {
+): Promise<ProductData> {
   const attributes = productRecord.attributes || {};
   const brandInfo = getBrandInfo(brand);
 
@@ -104,7 +173,8 @@ function transformProductData(
     }
   }
 
-  const images = assets
+  // Extract raw image URLs from assets
+  const rawImageUrls = assets
     .filter((asset) => assetFields.includes(asset.assetType))
     .sort((a, b) => {
       const indexA = assetFields.indexOf(a.assetType);
@@ -112,6 +182,9 @@ function transformProductData(
       return indexA - indexB;
     })
     .map((asset) => asset.sourceUrl || asset.url);
+
+  // Filter out invalid/inaccessible image URLs
+  const images = await filterValidImageUrls(rawImageUrls);
 
   // Categorize documents: Installation Guides go to guides, all other configured types go to specSheets
   // Display name uses documentType (e.g., "Technical Drawing"), URL uses fl_attachment with documentName for download filename
@@ -353,7 +426,7 @@ export async function getProductDetails(
   // Use localized product if available, otherwise use base product
   const productToUse = localizedProduct || product;
 
-  return transformProductData(productToUse as any, assets, documents, brand);
+  return await transformProductData(productToUse as any, assets, documents, brand);
 }
 
 /**
