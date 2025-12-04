@@ -482,6 +482,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Webhook logs endpoint - returns recent webhook import status for monitoring
+  app.get("/api/admin/webhook-logs", async (req, res) => {
+    try {
+      const limit = Math.min(parseInt(req.query.limit as string) || 50, 100);
+      const logs = await storage.listWebhookLogs(limit);
+      
+      res.json({
+        logs,
+        count: logs.length,
+        timestamp: new Date().toISOString(),
+      });
+    } catch (error) {
+      console.error("Error fetching webhook logs:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
   // Document download proxy - forces download for cross-origin files
   app.get("/api/download", async (req, res) => {
     try {
