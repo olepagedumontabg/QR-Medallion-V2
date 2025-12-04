@@ -276,9 +276,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Salsify webhook endpoint for product data imports
   // Supports optional ?locale= query parameter (e.g., ?locale=fr-CA)
+  // IMPORTANT: Responds immediately with 202 Accepted to prevent Salsify timeouts,
+  // then processes the import asynchronously in the background.
   app.post("/api/webhooks/salsify-import", async (req, res) => {
     const startTime = Date.now();
-    let logId: number | undefined;
     
     // Get source IP for logging
     const sourceIp = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || 
@@ -288,7 +289,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // Log immediately when ANY request hits this endpoint
     console.log(`[WEBHOOK] Request received at ${new Date().toISOString()}`);
     console.log(`[WEBHOOK] Method: ${req.method}, URL: ${req.originalUrl}`);
-    console.log(`[WEBHOOK] Headers: ${JSON.stringify(req.headers)}`);
     console.log(`[WEBHOOK] Body type: ${typeof req.body}, Body: ${JSON.stringify(req.body).substring(0, 500)}`);
     
     // Determine payload type early for logging
@@ -307,8 +307,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
       : DEFAULT_LOCALE;
     const brandParam = req.query.brand as string | undefined;
     
+    // Quick auth check before doing anything else
+    const webhookSecret = process.env.SALSIFY_WEBHOOK_KEY;
+    if (!webhookSecret) {
+      console.error("SALSIFY_WEBHOOK_KEY environment variable not set");
+      return res.status(500).json({ error: "Webhook not configured" });
+    }
+    
+    const providedSecret = req.query.key as string;
+    if (providedSecret !== webhookSecret) {
+      console.warn("Invalid webhook secret provided");
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+
+    // For notification payloads, check for duplicate processing
+    if (downloadUrl) {
+      // Extract base URL (without query params that might differ) for deduplication
+      // We use the full URL since Salsify uses unique signed URLs
+      const existingLogs = await storage.listWebhookLogs(20);
+      const duplicateLog = existingLogs.find(log => 
+        log.downloadUrl === downloadUrl && 
+        log.locale === locale &&
+        (log.status === 'succeeded' || log.status === 'importing' || log.status === 'downloading' || log.status === 'parsing')
+      );
+      
+      if (duplicateLog) {
+        console.log(`[WEBHOOK] Duplicate request detected for URL (log #${duplicateLog.id}, status: ${duplicateLog.status}). Acknowledging without reprocessing.`);
+        return res.status(200).json({ 
+          success: true, 
+          message: "Already processing or completed",
+          existingLogId: duplicateLog.id,
+          existingStatus: duplicateLog.status
+        });
+      }
+    }
+
+    // Create initial webhook log entry
+    let logId: number;
     try {
-      // Create initial webhook log entry
       const logEntry = await storage.createWebhookLog({
         status: 'received',
         locale,
@@ -318,69 +354,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
         sourceIp,
       });
       logId = logEntry.id;
-      
-      const webhookSecret = process.env.SALSIFY_WEBHOOK_KEY;
-      
-      if (!webhookSecret) {
-        console.error("SALSIFY_WEBHOOK_KEY environment variable not set");
-        await storage.updateWebhookLog(logId, { 
-          status: 'failed', 
-          errorMessage: 'SALSIFY_WEBHOOK_KEY not configured',
-          durationMs: Date.now() - startTime 
-        });
-        return res.status(500).json({ error: "Webhook not configured" });
-      }
+    } catch (err) {
+      console.error("Failed to create webhook log:", err);
+      return res.status(500).json({ error: "Failed to initialize webhook processing" });
+    }
 
-      const providedSecret = req.query.key as string;
-      
-      if (providedSecret !== webhookSecret) {
-        console.warn("Invalid webhook secret provided");
-        await storage.updateWebhookLog(logId, { 
-          status: 'failed', 
-          errorMessage: 'Unauthorized - invalid webhook key',
-          durationMs: Date.now() - startTime 
-        });
-        return res.status(401).json({ error: "Unauthorized" });
-      }
+    // RESPOND IMMEDIATELY with 202 Accepted
+    // This prevents Salsify from timing out and retrying
+    res.status(202).json({
+      accepted: true,
+      logId,
+      message: "Webhook received, processing in background",
+      locale,
+    });
 
-      const directDataSchema = z.object({
-        brand: z.string().optional(),
-        data: z.any(),
-      });
+    // Process the import asynchronously (no await - fire and forget)
+    processWebhookAsync(logId, startTime, req.body, notificationResult, locale, brandParam).catch(err => {
+      console.error(`[WEBHOOK] Background processing failed for log #${logId}:`, err);
+    });
+  });
 
-      let data: any;
-      let brand: string | undefined;
+  // Async background processor for Salsify webhooks
+  async function processWebhookAsync(
+    logId: number,
+    startTime: number,
+    body: any,
+    notificationResult: z.SafeParseReturnType<{ product_feed_export_url: string; publication_status?: string }, { product_feed_export_url: string; publication_status?: string }>,
+    locale: SupportedLocale,
+    brandParam: string | undefined
+  ) {
+    const directDataSchema = z.object({
+      brand: z.string().optional(),
+      data: z.any(),
+    });
 
+    let data: any;
+    let brand: string | undefined;
+
+    try {
       // Try parsing as notification first
       if (notificationResult.success) {
         // Update status to downloading
         await storage.updateWebhookLog(logId, { status: 'downloading' });
         
         // Notification format - download JSON from URL
-        console.log(`Salsify webhook notification received, downloading from: ${notificationResult.data.product_feed_export_url}`);
+        console.log(`[WEBHOOK #${logId}] Downloading from: ${notificationResult.data.product_feed_export_url}`);
         
         const downloadResponse = await fetch(notificationResult.data.product_feed_export_url);
         
         if (!downloadResponse.ok) {
-          console.error(`Failed to download Salsify export: ${downloadResponse.status} ${downloadResponse.statusText}`);
+          console.error(`[WEBHOOK #${logId}] Download failed: ${downloadResponse.status} ${downloadResponse.statusText}`);
           await storage.updateWebhookLog(logId, { 
             status: 'failed', 
             errorMessage: `Download failed: HTTP ${downloadResponse.status} ${downloadResponse.statusText}`,
             durationMs: Date.now() - startTime 
           });
-          return res.status(502).json({ 
-            error: "Failed to download product data",
-            details: `HTTP ${downloadResponse.status}: ${downloadResponse.statusText}`
-          });
+          return;
         }
 
         // Get content type to help with debugging
         const contentType = downloadResponse.headers.get('content-type') || 'unknown';
-        console.log(`Downloaded content-type: ${contentType}`);
+        console.log(`[WEBHOOK #${logId}] Downloaded content-type: ${contentType}`);
         
         // Get the response as text first to help with error diagnosis
         const responseText = await downloadResponse.text();
-        console.log(`Downloaded ${responseText.length} bytes from Salsify`);
+        console.log(`[WEBHOOK #${logId}] Downloaded ${responseText.length} bytes from Salsify`);
         
         // Update status to parsing
         await storage.updateWebhookLog(logId, { status: 'parsing' });
@@ -390,34 +428,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         try {
           downloadedData = JSON.parse(responseText);
         } catch (parseError) {
-          console.error(`Failed to parse Salsify response as JSON. Content-Type: ${contentType}`);
-          console.error(`First 500 chars of response: ${responseText.substring(0, 500)}`);
+          console.error(`[WEBHOOK #${logId}] Failed to parse as JSON. Content-Type: ${contentType}`);
           await storage.updateWebhookLog(logId, { 
             status: 'failed', 
             errorMessage: `Parse failed: Content-Type ${contentType}. May be CSV instead of JSON.`,
             durationMs: Date.now() - startTime 
           });
-          return res.status(502).json({
-            error: "Failed to parse product data as JSON",
-            details: `Content-Type: ${contentType}. The Salsify channel may be configured to export CSV instead of JSON.`,
-            hint: "Please ensure your Salsify channel is configured to export JSON format, not CSV."
-          });
+          return;
         }
         
         data = downloadedData;
         brand = brandParam;
         
-        console.log(`Successfully downloaded and parsed product data from Salsify`);
+        console.log(`[WEBHOOK #${logId}] Successfully downloaded and parsed product data`);
       } else {
         // Direct data format (legacy/testing)
         await storage.updateWebhookLog(logId, { status: 'parsing' });
         
-        const directResult = directDataSchema.parse(req.body);
+        const directResult = directDataSchema.parse(body);
         data = directResult.data;
         // Brand can come from query string OR payload body (query string takes precedence)
         brand = brandParam || directResult.brand;
         
-        console.log(`Processing direct data payload (legacy/testing mode)`);
+        console.log(`[WEBHOOK #${logId}] Processing direct data payload (legacy/testing mode)`);
       }
 
       // Update log with brand from data if not set from query
@@ -425,13 +458,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         await storage.updateWebhookLog(logId, { brand });
       }
 
-      console.log(`Starting Salsify import${brand ? ` for brand filter: ${brand}` : ' (all brands)'}, locale: ${locale}`);
+      console.log(`[WEBHOOK #${logId}] Starting import${brand ? ` for brand: ${brand}` : ' (all brands)'}, locale: ${locale}`);
 
       // Update status to importing
       await storage.updateWebhookLog(logId, { status: 'importing' });
 
       // Always use localized parsing for ALL locales (including en-US)
-      // This ensures products_localized is populated for every locale
       const parsedData = parseSalsifyWebhookLocalized(data, brand || '', locale);
 
       await storage.importLocalizedProductData(parsedData);
@@ -448,7 +480,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         durationMs: duration,
       });
 
-      console.log(`Salsify import completed in ${duration}ms:`, {
+      console.log(`[WEBHOOK #${logId}] Import completed in ${duration}ms:`, {
         brandFilter: brand || 'all',
         locale,
         productsImported: parsedData.products.length,
@@ -457,43 +489,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         documentsImported: parsedData.documents.length,
         localizedDocumentsImported: parsedData.localizedDocuments.length,
       });
-
-      res.json({
-        success: true,
-        locale,
-        imported: {
-          products: parsedData.products.length,
-          localizedProducts: parsedData.localizedProducts.length,
-          assets: parsedData.assets.length,
-          documents: parsedData.documents.length,
-          localizedDocuments: parsedData.localizedDocuments.length,
-        },
-        duration_ms: duration,
-      });
     } catch (error) {
       const duration = Date.now() - startTime;
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       
-      // Update log with failure
-      if (logId) {
-        await storage.updateWebhookLog(logId, { 
-          status: 'failed', 
-          errorMessage,
-          durationMs: duration 
-        });
-      }
+      console.error(`[WEBHOOK #${logId}] Processing failed:`, error);
       
-      if (error instanceof z.ZodError) {
-        console.error("Invalid webhook payload:", error.errors);
-        return res.status(400).json({ error: "Invalid request data", details: error.errors });
-      }
-      console.error("Error processing Salsify webhook:", error);
-      res.status(500).json({ 
-        error: "Internal server error",
-        message: errorMessage
+      await storage.updateWebhookLog(logId, { 
+        status: 'failed', 
+        errorMessage,
+        durationMs: duration 
       });
     }
-  });
+  }
 
   // Webhook logs endpoint - returns recent webhook import status for monitoring
   app.get("/api/admin/webhook-logs", async (req, res) => {
