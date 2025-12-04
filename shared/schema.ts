@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, jsonb, serial, unique, primaryKey } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, jsonb, serial, unique, primaryKey, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -104,6 +104,25 @@ export const productDocumentsLocalized = pgTable("product_documents_localized", 
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Webhook logs for tracking Salsify import status
+export const webhookLogs = pgTable("webhook_logs", {
+  id: serial("id").primaryKey(),
+  receivedAt: timestamp("received_at").defaultNow().notNull(),
+  status: varchar("status", { length: 50 }).notNull(), // received, downloading, parsing, importing, succeeded, failed
+  locale: varchar("locale", { length: 10 }),
+  brand: varchar("brand", { length: 255 }),
+  downloadUrl: text("download_url"),
+  payloadType: varchar("payload_type", { length: 50 }), // notification, direct
+  sourceIp: varchar("source_ip", { length: 100 }),
+  productsCount: integer("products_count"),
+  localizedProductsCount: integer("localized_products_count"),
+  assetsCount: integer("assets_count"),
+  documentsCount: integer("documents_count"),
+  errorMessage: text("error_message"),
+  durationMs: integer("duration_ms"),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 export const insertSerialMappingSchema = createInsertSchema(serialMappings).omit({
   id: true,
   createdAt: true,
@@ -135,6 +154,12 @@ export const insertProductDocumentLocalizedSchema = createInsertSchema(productDo
   createdAt: true,
 });
 
+export const insertWebhookLogSchema = createInsertSchema(webhookLogs).omit({
+  id: true,
+  receivedAt: true,
+  updatedAt: true,
+});
+
 export type SerialMapping = typeof serialMappings.$inferSelect;
 export type InsertSerialMapping = z.infer<typeof insertSerialMappingSchema>;
 export type ApiCache = typeof apiCache.$inferSelect;
@@ -149,3 +174,5 @@ export type ProductLocalized = typeof productsLocalized.$inferSelect;
 export type InsertProductLocalized = z.infer<typeof insertProductLocalizedSchema>;
 export type ProductDocumentLocalized = typeof productDocumentsLocalized.$inferSelect;
 export type InsertProductDocumentLocalized = z.infer<typeof insertProductDocumentLocalizedSchema>;
+export type WebhookLog = typeof webhookLogs.$inferSelect;
+export type InsertWebhookLog = z.infer<typeof insertWebhookLogSchema>;
