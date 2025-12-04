@@ -261,6 +261,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Webhook health check - use GET to test connectivity without auth
+  // Salsify or any external service can hit this to verify the endpoint is reachable
+  app.get("/api/webhooks/salsify-import", (req, res) => {
+    console.log(`[WEBHOOK] Health check received at ${new Date().toISOString()}`);
+    res.json({
+      status: "ok",
+      endpoint: "/api/webhooks/salsify-import",
+      method: "POST required for imports",
+      timestamp: new Date().toISOString(),
+      message: "Webhook endpoint is reachable. Send POST request with Salsify data to import.",
+    });
+  });
+
   // Salsify webhook endpoint for product data imports
   // Supports optional ?locale= query parameter (e.g., ?locale=fr-CA)
   app.post("/api/webhooks/salsify-import", async (req, res) => {
