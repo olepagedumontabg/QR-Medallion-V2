@@ -390,7 +390,9 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                   <AccordionContent>
                     <div className="flex flex-col items-start gap-3 pt-2 pb-4">
                       {[...(product.guides || []), ...(product.specSheets || [])].map((file, index) => {
-                        const downloadUrl = `/api/download?url=${encodeURIComponent(file.url)}&filename=${encodeURIComponent(file.name)}`;
+                        const extension = file.type.toLowerCase() === 'pdf' ? '.pdf' : `.${file.type.toLowerCase()}`;
+                        const filenameWithExt = `${file.name}${extension}`;
+                        const downloadUrl = `/api/download?url=${encodeURIComponent(file.url)}&filename=${encodeURIComponent(filenameWithExt)}`;
                         const translatedName = translateDocumentName(file.name);
                         return (
                           <a
