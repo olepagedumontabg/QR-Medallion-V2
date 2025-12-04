@@ -264,6 +264,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Salsify webhook endpoint for product data imports
   // Supports optional ?locale= query parameter (e.g., ?locale=fr-CA)
   app.post("/api/webhooks/salsify-import", async (req, res) => {
+    // Log immediately when ANY request hits this endpoint
+    console.log(`[WEBHOOK] Request received at ${new Date().toISOString()}`);
+    console.log(`[WEBHOOK] Method: ${req.method}, URL: ${req.originalUrl}`);
+    console.log(`[WEBHOOK] Headers: ${JSON.stringify(req.headers)}`);
+    console.log(`[WEBHOOK] Body type: ${typeof req.body}, Body: ${JSON.stringify(req.body).substring(0, 500)}`);
+    
     try {
       const webhookSecret = process.env.SALSIFY_WEBHOOK_KEY;
       
