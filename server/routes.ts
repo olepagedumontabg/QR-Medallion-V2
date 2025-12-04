@@ -534,6 +534,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Format: /upload/fl_attachment:filename/...
       let downloadFilename = fallbackFilename || 'document.pdf';
       const flAttachmentMatch = url.match(/fl_attachment:([^\/]+)/);
+      
       if (flAttachmentMatch && flAttachmentMatch[1]) {
         // Decode the filename from the URL and add extension if missing
         let extractedName = decodeURIComponent(flAttachmentMatch[1]);
