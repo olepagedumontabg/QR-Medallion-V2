@@ -316,11 +316,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         }
 
-        const downloadedData = await downloadResponse.json();
+        // Get content type to help with debugging
+        const contentType = downloadResponse.headers.get('content-type') || 'unknown';
+        console.log(`Downloaded content-type: ${contentType}`);
+        
+        // Get the response as text first to help with error diagnosis
+        const responseText = await downloadResponse.text();
+        console.log(`Downloaded ${responseText.length} bytes from Salsify`);
+        
+        // Try to parse as JSON
+        let downloadedData;
+        try {
+          downloadedData = JSON.parse(responseText);
+        } catch (parseError) {
+          console.error(`Failed to parse Salsify response as JSON. Content-Type: ${contentType}`);
+          console.error(`First 500 chars of response: ${responseText.substring(0, 500)}`);
+          return res.status(502).json({
+            error: "Failed to parse product data as JSON",
+            details: `Content-Type: ${contentType}. The Salsify channel may be configured to export CSV instead of JSON.`,
+            hint: "Please ensure your Salsify channel is configured to export JSON format, not CSV."
+          });
+        }
+        
         data = downloadedData;
         brand = req.query.brand as string | undefined;
         
-        console.log(`Successfully downloaded product data from Salsify`);
+        console.log(`Successfully downloaded and parsed product data from Salsify`);
       } else {
         // Direct data format (legacy/testing)
         const directResult = directDataSchema.parse(req.body);
