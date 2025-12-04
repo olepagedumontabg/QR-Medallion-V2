@@ -420,9 +420,16 @@ export class SalsifyParser {
         continue;
       }
 
+      // Skip assets without a valid URL - required field
+      const url = asset["salsify:url"];
+      if (!url) {
+        console.warn(`Asset ${assetId} has no URL, skipping`);
+        continue;
+      }
+
       results.push({
-        name: asset["salsify:name"],
-        url: asset["salsify:url"],
+        name: asset["salsify:name"] || assetId,
+        url,
         sourceUrl: asset["salsify:source_url"],
         salsifyId: asset["salsify:id"],
       });
@@ -528,9 +535,16 @@ export class SalsifyParser {
         continue;
       }
 
+      // Skip assets without a valid URL - required field
+      const url = asset["salsify:url"];
+      if (!url) {
+        console.warn(`Asset ${assetId} has no URL, skipping`);
+        continue;
+      }
+
       results.push({
-        name: asset["salsify:name"],
-        url: asset["salsify:url"],
+        name: asset["salsify:name"] || assetId,
+        url,
         sourceUrl: asset["salsify:source_url"],
         salsifyId: asset["salsify:id"],
       });
