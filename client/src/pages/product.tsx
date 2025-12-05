@@ -67,23 +67,23 @@ export default function ProductPage() {
   useEffect(() => {
     if (product) {
       document.title = `${product.name} | ${product.brand}`;
-      
+
       // Update all favicon and mobile meta tags based on brand
       if (product.brandInfo?.favicon) {
-        // Update all favicon links (both 32x32 and 192x192 sizes)
-        const faviconLinks = document.querySelectorAll("link[rel='icon']") as NodeListOf<HTMLLinkElement>;
-        faviconLinks.forEach(link => {
-          link.href = product.brandInfo!.favicon;
-        });
-        
-        // If no favicon links exist, create one
-        if (faviconLinks.length === 0) {
-          const faviconLink = document.createElement('link');
-          faviconLink.rel = 'icon';
-          faviconLink.href = product.brandInfo.favicon;
-          document.head.appendChild(faviconLink);
-        }
-        
+        const newFaviconUrl = product.brandInfo.favicon;
+
+        // 1. Remove existing favicon links to force browser update
+        const existingFavicons = document.querySelectorAll("link[rel='icon']") as NodeListOf<HTMLLinkElement>;
+        existingFavicons.forEach(link => link.remove());
+
+        // 2. Create and append a new favicon link with cache-busting
+        const faviconLink = document.createElement('link');
+        faviconLink.rel = 'icon';
+        // Add cache-buster to the URL
+        faviconLink.href = newFaviconUrl + (newFaviconUrl.includes('?') ? '&' : '?') + 'v=' + Date.now();
+        faviconLink.type = 'image/png'; // Explicit type
+        document.head.appendChild(faviconLink);
+
         // Update Apple Touch Icon for iOS devices (home screen icon)
         let appleTouchIcon = document.querySelector("link[rel='apple-touch-icon']") as HTMLLinkElement;
         if (!appleTouchIcon) {
@@ -91,8 +91,9 @@ export default function ProductPage() {
           appleTouchIcon.rel = 'apple-touch-icon';
           document.head.appendChild(appleTouchIcon);
         }
-        appleTouchIcon.href = product.brandInfo.favicon;
-        
+        // No cache-busting needed here, as iOS handles this differently
+        appleTouchIcon.href = newFaviconUrl;
+
         // Update theme-color for Android Chrome (toolbar color)
         let themeColor = document.querySelector("meta[name='theme-color']") as HTMLMetaElement;
         if (!themeColor) {
@@ -104,18 +105,26 @@ export default function ProductPage() {
       }
     } else {
       document.title = "Product Lookup";
-      
+
       // Reset to default favicon and meta tags when no product is loaded
-      const faviconLinks = document.querySelectorAll("link[rel='icon']") as NodeListOf<HTMLLinkElement>;
-      faviconLinks.forEach(link => {
-        link.href = "/favicon.png";
-      });
-      
+      // Reset logic uses the same remove/create pattern for reliability
+
+      // 1. Remove existing favicon links
+      const existingFavicons = document.querySelectorAll("link[rel='icon']") as NodeListOf<HTMLLinkElement>;
+      existingFavicons.forEach(link => link.remove());
+
+      // 2. Add default favicon back
+      const defaultFaviconLink = document.createElement('link');
+      defaultFaviconLink.rel = 'icon';
+      defaultFaviconLink.href = "/favicon.png";
+      defaultFaviconLink.type = 'image/png';
+      document.head.appendChild(defaultFaviconLink);
+
       const appleTouchIcon = document.querySelector("link[rel='apple-touch-icon']") as HTMLLinkElement;
       if (appleTouchIcon) {
         appleTouchIcon.href = "/favicon.png";
       }
-      
+
       const themeColor = document.querySelector("meta[name='theme-color']") as HTMLMetaElement;
       if (themeColor) {
         themeColor.content = '#ffffff';
