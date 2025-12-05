@@ -54,7 +54,7 @@ export const brandConfig: Record<string, BrandInfo> = {
   Dreamline: {
     name: "Dreamline",
     logo: "https://res.cloudinary.com/american-bath-group/image/upload/v1744651668/websites-product-info-and-content/dreamline/content/common/logo/dreamline-logo-black.svg",
-    favicon: "/favicon.ico",
+    favicon: "/dreamline-favicon.ico",
     phone: "1-866-731-8378",
     email: "support@dreamline.com",
     headerColor: "#FFFFFF",
