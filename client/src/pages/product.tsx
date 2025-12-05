@@ -68,23 +68,54 @@ export default function ProductPage() {
     if (product) {
       document.title = `${product.name} | ${product.brand}`;
       
-      // Update favicon based on brand
+      // Update all favicon and mobile meta tags based on brand
       if (product.brandInfo?.favicon) {
-        let link = document.querySelector("link[rel~='icon']") as HTMLLinkElement;
-        if (!link) {
-          link = document.createElement('link');
-          link.rel = 'icon';
-          document.head.appendChild(link);
+        // Update standard favicon for desktop browsers
+        let faviconLink = document.querySelector("link[rel='icon']") as HTMLLinkElement;
+        if (!faviconLink) {
+          faviconLink = document.createElement('link');
+          faviconLink.rel = 'icon';
+          document.head.appendChild(faviconLink);
         }
-        link.href = product.brandInfo.favicon;
+        faviconLink.href = product.brandInfo.favicon;
+        
+        // Update Apple Touch Icon for iOS devices (home screen icon)
+        let appleTouchIcon = document.querySelector("link[rel='apple-touch-icon']") as HTMLLinkElement;
+        if (!appleTouchIcon) {
+          appleTouchIcon = document.createElement('link');
+          appleTouchIcon.rel = 'apple-touch-icon';
+          document.head.appendChild(appleTouchIcon);
+        }
+        // Use the brand favicon for iOS - ideally we'd use a 180x180 PNG
+        appleTouchIcon.href = product.brandInfo.favicon;
+        
+        // Update theme-color for Android Chrome (toolbar color)
+        let themeColor = document.querySelector("meta[name='theme-color']") as HTMLMetaElement;
+        if (!themeColor) {
+          themeColor = document.createElement('meta');
+          themeColor.name = 'theme-color';
+          document.head.appendChild(themeColor);
+        }
+        // Use the brand's header color for the mobile browser toolbar
+        themeColor.content = product.brandInfo.headerColor || '#ffffff';
       }
     } else {
       document.title = "Product Lookup";
       
-      // Reset to default favicon when no product is loaded
-      const link = document.querySelector("link[rel~='icon']") as HTMLLinkElement;
-      if (link) {
-        link.href = "/favicon.png";
+      // Reset to default favicon and meta tags when no product is loaded
+      const faviconLink = document.querySelector("link[rel='icon']") as HTMLLinkElement;
+      if (faviconLink) {
+        faviconLink.href = "/favicon.png";
+      }
+      
+      const appleTouchIcon = document.querySelector("link[rel='apple-touch-icon']") as HTMLLinkElement;
+      if (appleTouchIcon) {
+        appleTouchIcon.href = "/favicon.png";
+      }
+      
+      const themeColor = document.querySelector("meta[name='theme-color']") as HTMLMetaElement;
+      if (themeColor) {
+        themeColor.content = '#ffffff';
       }
     }
   }, [product]);
