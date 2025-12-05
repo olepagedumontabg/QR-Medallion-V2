@@ -70,14 +70,19 @@ export default function ProductPage() {
       
       // Update all favicon and mobile meta tags based on brand
       if (product.brandInfo?.favicon) {
-        // Update standard favicon for desktop browsers
-        let faviconLink = document.querySelector("link[rel='icon']") as HTMLLinkElement;
-        if (!faviconLink) {
-          faviconLink = document.createElement('link');
+        // Update all favicon links (both 32x32 and 192x192 sizes)
+        const faviconLinks = document.querySelectorAll("link[rel='icon']") as NodeListOf<HTMLLinkElement>;
+        faviconLinks.forEach(link => {
+          link.href = product.brandInfo!.favicon;
+        });
+        
+        // If no favicon links exist, create one
+        if (faviconLinks.length === 0) {
+          const faviconLink = document.createElement('link');
           faviconLink.rel = 'icon';
+          faviconLink.href = product.brandInfo.favicon;
           document.head.appendChild(faviconLink);
         }
-        faviconLink.href = product.brandInfo.favicon;
         
         // Update Apple Touch Icon for iOS devices (home screen icon)
         let appleTouchIcon = document.querySelector("link[rel='apple-touch-icon']") as HTMLLinkElement;
@@ -86,7 +91,6 @@ export default function ProductPage() {
           appleTouchIcon.rel = 'apple-touch-icon';
           document.head.appendChild(appleTouchIcon);
         }
-        // Use the brand favicon for iOS - ideally we'd use a 180x180 PNG
         appleTouchIcon.href = product.brandInfo.favicon;
         
         // Update theme-color for Android Chrome (toolbar color)
@@ -96,17 +100,16 @@ export default function ProductPage() {
           themeColor.name = 'theme-color';
           document.head.appendChild(themeColor);
         }
-        // Use the brand's header color for the mobile browser toolbar
         themeColor.content = product.brandInfo.headerColor || '#ffffff';
       }
     } else {
       document.title = "Product Lookup";
       
       // Reset to default favicon and meta tags when no product is loaded
-      const faviconLink = document.querySelector("link[rel='icon']") as HTMLLinkElement;
-      if (faviconLink) {
-        faviconLink.href = "/favicon.png";
-      }
+      const faviconLinks = document.querySelectorAll("link[rel='icon']") as NodeListOf<HTMLLinkElement>;
+      faviconLinks.forEach(link => {
+        link.href = "/favicon.png";
+      });
       
       const appleTouchIcon = document.querySelector("link[rel='apple-touch-icon']") as HTMLLinkElement;
       if (appleTouchIcon) {
