@@ -64,6 +64,15 @@ const sectionIcons: Record<string, typeof Tag> = {
   "Additional Information": Info,
 };
 
+// Map server-side section names to translation keys
+const sectionTranslationKeys: Record<string, "productSpecifications" | "warrantyInformation" | "technicalInformation" | "installationAndCare" | "additionalInformation"> = {
+  "Product Specifications": "productSpecifications",
+  "Warranty Information": "warrantyInformation",
+  "Technical Information": "technicalInformation",
+  "Installation & Care": "installationAndCare",
+  "Additional Information": "additionalInformation",
+};
+
 export default function ProductDetail({ product }: ProductDetailProps) {
   const { t } = useTranslation();
   const { locale } = useLocale();
@@ -352,13 +361,15 @@ export default function ProductDetail({ product }: ProductDetailProps) {
               {Object.entries(product.sectionedSpecifications).map(([sectionName, specs]) => {
                 const Icon = sectionIcons[sectionName] || Tag;
                 const sectionId = sectionName.toLowerCase().replace(/\s+/g, '-');
+                const translationKey = sectionTranslationKeys[sectionName];
+                const displayName = translationKey ? t(translationKey) : sectionName;
 
                 return (
                   <AccordionItem key={sectionName} value={sectionId} data-testid={`accordion-${sectionId}`} className="border-border">
                     <AccordionTrigger className="hover:no-underline py-4 text-lg">
                       <div className="flex items-center gap-3">
                         <Icon className="h-5 w-5 text-muted-foreground" />
-                        <span>{sectionName}</span>
+                        <span>{displayName}</span>
                       </div>
                     </AccordionTrigger>
                     <AccordionContent>
