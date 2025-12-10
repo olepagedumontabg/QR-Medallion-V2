@@ -31,12 +31,18 @@ export interface MultiFileImportResult {
 /**
  * Column alias configuration for flexible CSV header matching
  * Each field maps to an array of acceptable column names (case-insensitive)
+ * 
+ * ERP Column Mappings:
+ * - Brand Name → Brand
+ * - Material → SKU
+ * - QR Code ID → Serial Number
+ * - Created on → Date Scanned
  */
 const COLUMN_ALIASES: Record<string, string[]> = {
-  brand: ['brand'],
-  sku: ['sku', 'material', 'item', 'product'],
-  serial: ['serial', 'serial_number', 'serialnumber', 'qr code id', 'qr_code_id', 'qrcodeid', 'qr code'],
-  date: ['date', 'date_scanned', 'datescanned', 'created on', 'created_on', 'createdon', 'scan date', 'scan_date', 'production date', 'production_date'],
+  brand: ['brand', 'brand name', 'brand_name', 'brandname'],
+  sku: ['sku', 'material', 'item', 'product', 'product_code', 'productcode', 'item_number', 'itemnumber'],
+  serial: ['serial', 'serial_number', 'serialnumber', 'serial number', 'qr code id', 'qr_code_id', 'qrcodeid', 'qr code', 'qrcode', 'medallion', 'medallion_id'],
+  date: ['date', 'date_scanned', 'datescanned', 'date scanned', 'created on', 'created_on', 'createdon', 'scan date', 'scan_date', 'scandate', 'production date', 'production_date', 'productiondate', 'created'],
 };
 
 /**
@@ -51,9 +57,13 @@ function findColumnIndex(headers: string[], field: keyof typeof COLUMN_ALIASES):
     // First try exact match
     const exactIdx = normalizedHeaders.findIndex(h => h === alias);
     if (exactIdx !== -1) return exactIdx;
-    
-    // Then try partial match (contains)
-    const partialIdx = normalizedHeaders.findIndex(h => h.includes(alias) || alias.includes(h));
+  }
+  
+  // Then try partial match (contains) - but skip empty headers
+  for (const alias of aliases) {
+    const partialIdx = normalizedHeaders.findIndex(h => 
+      h.length > 0 && (h.includes(alias) || alias.includes(h))
+    );
     if (partialIdx !== -1) return partialIdx;
   }
   
@@ -165,6 +175,7 @@ function parseCsvLine(
     const skuIdx = findColumnIndex(headers, 'sku');
     const serialIdx = findColumnIndex(headers, 'serial');
     const dateIdx = findColumnIndex(headers, 'date');
+    
     
     if (brandIdx === -1) {
       throw new Error(`Line ${lineNumber}: Missing required column for Brand. Expected one of: ${COLUMN_ALIASES.brand.join(', ')}`);
