@@ -61,7 +61,7 @@ export const brandConfig: Record<string, BrandInfo> = {
     maintenanceUrl: "https://dreamline.com/product-maintenance",
     warrantyPageUrl: "https://dreamline.com/warranty"
   },
-  RandolphMorris: {
+  "Randolph Morris": {
     name: "Randolph Morris",
     logo: "https://res.cloudinary.com/american-bath-group/image/upload/v1757946100/abg-graphics/original-projects/vtb-maidstone/web/cre00502-vtb-resizingmarqueecontent/vtb-pro-phase-2-logos_randolph-morris-large.svg",
     favicon: "/dreamline-favicon.ico",
