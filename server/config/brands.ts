@@ -61,6 +61,16 @@ export const brandConfig: Record<string, BrandInfo> = {
     maintenanceUrl: "https://dreamline.com/product-maintenance",
     warrantyPageUrl: "https://dreamline.com/warranty"
   },
+  RandolphMorris: {
+    name: "Randolph Morris",
+    logo: "https://res.cloudinary.com/american-bath-group/image/upload/v1757946100/abg-graphics/original-projects/vtb-maidstone/web/cre00502-vtb-resizingmarqueecontent/vtb-pro-phase-2-logos_randolph-morris-large.svg",
+    favicon: "/dreamline-favicon.ico",
+    phone: "1-833-446-0010",
+    email: "customerservice@vintagetub.ca",
+    headerColor: "#FFFFFF",
+    maintenanceUrl: "https://www.vintagetub.ca/how-to-guides",
+    warrantyPageUrl: "https://www.vintagetub.ca/customer-service/warranty"
+  },
   Aquatic: {
     name: "Aquatic",
     logo: "https://res.cloudinary.com/american-bath-group/image/upload/v1626191095/abg-graphics/logos/aquatic/aquatic-logo/aquatic-09-4c.png",
