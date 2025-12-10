@@ -2,17 +2,17 @@ import cron from 'node-cron';
 import { importMultipleFilesFromFtp } from './ftpImport';
 
 /**
- * Schedule FTP import to run daily at 11 PM EST (4 AM UTC)
- * EST is UTC-5, so 23:00 EST = 04:00 UTC
+ * Schedule FTP import to run daily at 11:45 PM EST
+ * Uses America/New_York timezone for automatic EST/EDT handling
  */
 export function startScheduledTasks(): void {
   console.log('Starting scheduled tasks...');
   
-  // Schedule FTP import daily at 11 PM EST (04:00 UTC)
+  // Schedule FTP import daily at 11:45 PM EST
   // Cron format: minute hour day-of-month month day-of-week
-  cron.schedule('0 4 * * *', async () => {
+  cron.schedule('45 23 * * *', async () => {
     console.log('='.repeat(60));
-    console.log(`[${new Date().toISOString()}] Running scheduled FTP import (11 PM EST)...`);
+    console.log(`[${new Date().toISOString()}] Running scheduled FTP import (11:45 PM EST)...`);
     console.log('='.repeat(60));
     
     try {
@@ -44,5 +44,5 @@ export function startScheduledTasks(): void {
     timezone: 'America/New_York' // Use EST/EDT timezone directly
   });
   
-  console.log('Scheduled FTP import: Daily at 11:00 PM EST (America/New_York timezone)');
+  console.log('Scheduled FTP import: Daily at 11:45 PM EST (America/New_York timezone)');
 }
