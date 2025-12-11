@@ -20,6 +20,15 @@ export interface BrandInfo {
   warrantyFormMappings?: WarrantyFormFieldMapping[];
 }
 
+// List of available brand names for dropdowns
+export const availableBrands = [
+  "Neptune",
+  "Maax",
+  "Dreamline",
+  "Randolph Morris",
+  "Aquatic",
+];
+
 export const brandConfig: Record<string, BrandInfo> = {
   Neptune: {
     name: "Neptune",

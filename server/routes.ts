@@ -5,6 +5,7 @@ import { lookupProductBySerial } from "./services/productApi";
 import { importFromFtp, importFromCsvString, importMultipleFilesFromFtp, type FtpConfig } from "./services/ftpImport";
 import { parseSalsifyWebhookLocalized } from "./services/salsifyParser";
 import { SUPPORTED_LOCALES, DEFAULT_LOCALE, type SupportedLocale } from "@shared/schema";
+import { availableBrands } from "./config/brands";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -61,6 +62,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     return records;
   }
+
+  // Get available brands for dropdown
+  app.get("/api/admin/brands", (_req, res) => {
+    res.json({ brands: availableBrands });
+  });
+
+  // Create a single serial mapping manually
+  app.post("/api/admin/serial-mapping", async (req, res) => {
+    try {
+      const bodySchema = z.object({
+        brand: z.string().min(1, "Brand is required"),
+        sku: z.string().min(1, "SKU is required"),
+        serialNumber: z.string().min(1, "Serial number is required"),
+        dateScanned: z.string().transform((val) => new Date(val)),
+      });
+
+      const parsed = bodySchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ 
+          success: false, 
+          error: parsed.error.errors.map(e => e.message).join(', ') 
+        });
+      }
+
+      const { brand, sku, serialNumber, dateScanned } = parsed.data;
+
+      const mapping = await storage.createSerialMapping({
+        serialNumber,
+        sku,
+        brand,
+        dateScanned,
+      });
+
+      res.json({
+        success: true,
+        message: `Serial mapping created successfully`,
+        mapping,
+      });
+    } catch (error) {
+      console.error('Error creating serial mapping:', error);
+      res.status(500).json({
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+    }
+  });
 
   // Serial mapping upload endpoint (accepts CSV content in request body)
   app.post("/api/admin/import-serial-mappings", async (req, res) => {

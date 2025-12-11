@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,7 +7,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Download, Upload, Database, AlertCircle, CheckCircle2, Loader2, FileUp } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Download, Upload, Database, AlertCircle, CheckCircle2, Loader2, FileUp, PlusCircle } from 'lucide-react';
 
 interface ImportResult {
   success: boolean;
@@ -23,6 +24,7 @@ export default function AdminPage() {
   const [ftpLoading, setFtpLoading] = useState(false);
   const [csvLoading, setCsvLoading] = useState(false);
   const [fileLoading, setFileLoading] = useState(false);
+  const [manualLoading, setManualLoading] = useState(false);
   const [lastResult, setLastResult] = useState<ImportResult | null>(null);
 
   const [ftpConfig, setFtpConfig] = useState({
@@ -36,6 +38,76 @@ export default function AdminPage() {
 
   const [csvContent, setCsvContent] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  
+  // Manual entry form state
+  const [availableBrands, setAvailableBrands] = useState<string[]>([]);
+  const [manualEntry, setManualEntry] = useState({
+    brand: '',
+    sku: '',
+    serialNumber: '',
+    dateScanned: new Date().toISOString().split('T')[0], // Today's date in YYYY-MM-DD format
+  });
+
+  // Fetch available brands on mount
+  useEffect(() => {
+    fetch('/api/admin/brands')
+      .then(res => res.json())
+      .then(data => {
+        if (data.brands) {
+          setAvailableBrands(data.brands);
+        }
+      })
+      .catch(err => console.error('Failed to fetch brands:', err));
+  }, []);
+
+  const handleManualEntry = async () => {
+    if (!manualEntry.brand || !manualEntry.sku || !manualEntry.serialNumber || !manualEntry.dateScanned) {
+      toast({
+        title: 'Missing Fields',
+        description: 'Please fill in all required fields',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setManualLoading(true);
+    try {
+      const response = await fetch('/api/admin/serial-mapping', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(manualEntry),
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        toast({
+          title: 'Serial Mapping Created',
+          description: `Successfully created mapping for ${manualEntry.serialNumber}`,
+        });
+        // Reset form but keep brand and date
+        setManualEntry(prev => ({
+          ...prev,
+          sku: '',
+          serialNumber: '',
+        }));
+      } else {
+        toast({
+          title: 'Creation Failed',
+          description: result.error || 'Unknown error',
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: error instanceof Error ? error.message : 'Unknown error occurred',
+        variant: 'destructive',
+      });
+    } finally {
+      setManualLoading(false);
+    }
+  };
 
   const handleFtpImport = async () => {
     if (!ftpConfig.host || !ftpConfig.user || !ftpConfig.password) {
@@ -209,8 +281,12 @@ export default function AdminPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Tabs defaultValue="file" className="w-full">
-              <TabsList className="grid w-full grid-cols-3">
+            <Tabs defaultValue="manual" className="w-full">
+              <TabsList className="grid w-full grid-cols-4">
+                <TabsTrigger value="manual" data-testid="tab-manual">
+                  <PlusCircle className="w-4 h-4 mr-2" />
+                  Manual Entry
+                </TabsTrigger>
                 <TabsTrigger value="file" data-testid="tab-file">
                   <FileUp className="w-4 h-4 mr-2" />
                   File Upload
@@ -224,6 +300,84 @@ export default function AdminPage() {
                   FTP Import
                 </TabsTrigger>
               </TabsList>
+
+              <TabsContent value="manual" className="space-y-4">
+                <p className="text-sm text-muted-foreground mb-4">
+                  Manually create a single serial number to SKU mapping
+                </p>
+                <div className="grid gap-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="manual-brand">Brand</Label>
+                    <Select
+                      value={manualEntry.brand}
+                      onValueChange={(value) => setManualEntry({ ...manualEntry, brand: value })}
+                    >
+                      <SelectTrigger id="manual-brand" data-testid="select-manual-brand">
+                        <SelectValue placeholder="Select a brand" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableBrands.map((brand) => (
+                          <SelectItem key={brand} value={brand}>
+                            {brand}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="grid gap-2">
+                    <Label htmlFor="manual-sku">SKU</Label>
+                    <Input
+                      id="manual-sku"
+                      data-testid="input-manual-sku"
+                      placeholder="e.g., SH40-44-CH-CR"
+                      value={manualEntry.sku}
+                      onChange={(e) => setManualEntry({ ...manualEntry, sku: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="grid gap-2">
+                    <Label htmlFor="manual-serial">Serial Number</Label>
+                    <Input
+                      id="manual-serial"
+                      data-testid="input-manual-serial"
+                      placeholder="e.g., S0000000001"
+                      value={manualEntry.serialNumber}
+                      onChange={(e) => setManualEntry({ ...manualEntry, serialNumber: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="grid gap-2">
+                    <Label htmlFor="manual-date">Scanned On</Label>
+                    <Input
+                      id="manual-date"
+                      data-testid="input-manual-date"
+                      type="date"
+                      value={manualEntry.dateScanned}
+                      onChange={(e) => setManualEntry({ ...manualEntry, dateScanned: e.target.value })}
+                    />
+                  </div>
+
+                  <Button
+                    data-testid="button-manual-create"
+                    onClick={handleManualEntry}
+                    disabled={manualLoading || !manualEntry.brand || !manualEntry.sku || !manualEntry.serialNumber}
+                    className="w-full"
+                  >
+                    {manualLoading ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Creating...
+                      </>
+                    ) : (
+                      <>
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Create Serial Mapping
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </TabsContent>
 
               <TabsContent value="file" className="space-y-4">
                 <div className="grid gap-4">
