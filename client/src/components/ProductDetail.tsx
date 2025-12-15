@@ -25,6 +25,7 @@ interface BrandInfo {
   favicon: string;
   phone: string;
   email: string;
+  categoryEmails?: Record<string, string>;
   headerColor: string;
   maintenanceUrl: string;
   warrantyPageUrl?: string;
@@ -81,6 +82,23 @@ export default function ProductDetail({ product }: ProductDetailProps) {
   const translateDocumentName = (name: string): string => {
     const translation = DOCUMENT_TYPE_TRANSLATIONS[name];
     return translation ? translation[locale] : name;
+  };
+
+  const getContactEmail = (): string => {
+    if (!product.brandInfo) return '';
+    
+    const categoryEmails = product.brandInfo.categoryEmails;
+    if (categoryEmails) {
+      const productCategory = product.specifications.find(
+        spec => spec.label === 'Product Category'
+      )?.value;
+      
+      if (productCategory && categoryEmails[productCategory]) {
+        return categoryEmails[productCategory];
+      }
+    }
+    
+    return product.brandInfo.email;
   };
   const [touchStart, setTouchStart] = useState(0);
   const [touchEnd, setTouchEnd] = useState(0);
@@ -345,10 +363,10 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                        <span>{t("email")}</span>
                     </div>
                     <a 
-                       href={`mailto:${product.brandInfo.email}`}
+                       href={`mailto:${getContactEmail()}`}
                        className="font-medium text-base underline decoration-2 decoration-black underline-offset-2 block break-all"
                     >
-                      {product.brandInfo.email}
+                      {getContactEmail()}
                     </a>
                  </div>
               )}
