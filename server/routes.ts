@@ -10,7 +10,7 @@ import { z } from "zod";
 
 // Role-checking middleware for admin routes
 const ADMIN_ROLE = 'QR Medallion Admin';
-const ROLE_NAMESPACE = 'https://qrmedallion.com/roles';
+const ROLE_NAMESPACE = 'https://medallion.americanbathgroup.com/roles';
 
 function requiresAdminRole(req: Request, res: Response, next: NextFunction) {
   // @ts-ignore - oidc is added by express-openid-connect

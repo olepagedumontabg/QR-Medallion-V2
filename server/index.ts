@@ -44,7 +44,7 @@ if (authEnabled) {
 
 // Role-checking middleware for admin routes
 const ADMIN_ROLE = 'QR Medallion Admin';
-const ROLE_NAMESPACE = 'https://qrmedallion.com/roles';
+const ROLE_NAMESPACE = 'https://medallion.americanbathgroup.com/roles';
 
 function requiresRole(role: string) {
   return (req: Request, res: Response, next: NextFunction) => {
