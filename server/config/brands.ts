@@ -51,10 +51,12 @@ export const brandConfig: Record<string, BrandInfo> = {
     logo: "https://res.cloudinary.com/american-bath-group/image/upload/v1764702541/abg-graphics/logos/maax/maax-logo/png/maax-corporate-black.png",
     favicon: "/maax-favicon.ico",
     phone: "1-877-438-6229",
-    email: "support@maax.com",
+    email: "bsav@maax.com",
     categoryEmails: {
-      "Bathtub": "bsav@maax.com",
+      "Tub Door": "bsav@maax.com",
+      "Return Panel": "lsav@maax.com",
       "Shower Door": "lsav@maax.com",
+      "Shower Enclosure": "lsav@maax.com"
     },
     headerColor: "#FFFFFF",
     maintenanceUrl: "https://maax.com/services/product-maintenance",
