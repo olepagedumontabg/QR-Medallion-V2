@@ -4,6 +4,7 @@ export interface FieldMapping {
 
 export const fieldMapping: FieldMapping = {
   "Product Specifications": [
+    "Product Category",
     "UPC",
     "Product Length (in.)",
     "Product Width (in.)",
