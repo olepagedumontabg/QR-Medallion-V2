@@ -89,8 +89,14 @@ app.get('/api/auth/status', (req: Request, res: Response) => {
   
   // @ts-ignore
   const user = req.oidc.user;
+  
+  // Debug: log the full user object to see what claims are available
+  log(`Auth0 user claims: ${JSON.stringify(user, null, 2)}`);
+  
   const roles = user?.[ROLE_NAMESPACE] || [];
   const isAdmin = roles.includes(ADMIN_ROLE);
+  
+  log(`Checking for role "${ADMIN_ROLE}" in namespace "${ROLE_NAMESPACE}": found roles = ${JSON.stringify(roles)}, isAdmin = ${isAdmin}`);
   
   res.json({
     isAuthenticated: true,
