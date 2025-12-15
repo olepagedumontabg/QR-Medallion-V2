@@ -53,7 +53,7 @@ export const brandConfig: Record<string, BrandInfo> = {
     phone: "1-877-438-6229",
     email: "bsav@maax.com",
     categoryEmails: {
-      "Tub Door": "bsav@maax.com",
+      "Tub Door": "lsav@maax.com",
       "Return Panel": "lsav@maax.com",
       "Shower Door": "lsav@maax.com",
       "Shower Enclosure": "lsav@maax.com"
