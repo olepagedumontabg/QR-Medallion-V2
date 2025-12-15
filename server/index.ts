@@ -7,9 +7,11 @@ import { startScheduledTasks } from "./services/scheduler";
 const app = express();
 
 // Auth0 configuration
-const baseURL = process.env.REPLIT_DEV_DOMAIN 
-  ? `https://${process.env.REPLIT_DEV_DOMAIN}`
-  : process.env.REPLIT_DEPLOYMENT_URL || 'http://localhost:5000';
+// Priority: Custom BASE_URL > Deployment URL > Dev Domain > localhost
+const baseURL = process.env.BASE_URL 
+  || process.env.REPLIT_DEPLOYMENT_URL 
+  || (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : null)
+  || 'http://localhost:5000';
 
 const authConfig = {
   authRequired: false,
