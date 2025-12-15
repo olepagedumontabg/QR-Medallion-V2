@@ -9,7 +9,7 @@ import { availableBrands } from "./config/brands";
 import { z } from "zod";
 
 // Role-checking middleware for admin routes
-const ADMIN_ROLE = 'Medallion Admin';
+const ADMIN_ROLE = 'QR Medallion Admin';
 const ROLE_NAMESPACE = 'https://qrmedallion.com/roles';
 
 function requiresAdminRole(req: Request, res: Response, next: NextFunction) {

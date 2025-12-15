@@ -379,7 +379,7 @@ export default function AdminPage() {
               <CardTitle>Access Denied</CardTitle>
               <CardDescription>
                 You don't have permission to access this page. 
-                The "Medallion Admin" role is required.
+                The "QR Medallion Admin" role is required.
               </CardDescription>
             </CardHeader>
             <CardContent className="text-center">

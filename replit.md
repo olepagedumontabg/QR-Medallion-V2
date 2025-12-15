@@ -26,7 +26,7 @@ The database schema is designed around a composite primary key architecture (SKU
 - **Caching Strategy**: Product data is cached in the database with a 24-hour TTL, reducing external API calls.
 - **Document Download System**: Uses Cloudinary with `fl_attachment` for direct, branded document downloads, preserving original filenames.
 - **Field Formatting System**: Automates cleanup and intelligent formatting (e.g., inch-to-fraction conversion) for product specification fields.
-- **Admin Authentication**: Auth0 integration for `/admin` route protection, including role-based access control requiring the "Medallion Admin" role.
+- **Admin Authentication**: Auth0 integration for `/admin` route protection, including role-based access control requiring the "QR Medallion Admin" role.
 
 ## External Dependencies
 

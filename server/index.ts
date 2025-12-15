@@ -49,7 +49,7 @@ if (authConfig.secret && authConfig.clientID && authConfig.clientSecret && authC
 }
 
 // Role-checking middleware for admin routes
-const ADMIN_ROLE = 'Medallion Admin';
+const ADMIN_ROLE = 'QR Medallion Admin';
 const ROLE_NAMESPACE = 'https://qrmedallion.com/roles';
 
 function requiresRole(role: string) {
