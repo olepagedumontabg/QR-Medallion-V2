@@ -7,24 +7,41 @@ import { startScheduledTasks } from "./services/scheduler";
 const app = express();
 
 // Auth0 configuration
+const baseURL = process.env.REPLIT_DEV_DOMAIN 
+  ? `https://${process.env.REPLIT_DEV_DOMAIN}`
+  : process.env.REPLIT_DEPLOYMENT_URL || 'http://localhost:5000';
+
 const authConfig = {
   authRequired: false,
   auth0Logout: true,
   secret: process.env.AUTH0_SECRET,
-  baseURL: process.env.REPLIT_DEV_DOMAIN 
-    ? `https://${process.env.REPLIT_DEV_DOMAIN}`
-    : process.env.REPLIT_DEPLOYMENT_URL || 'http://localhost:5000',
+  baseURL,
   clientID: process.env.AUTH0_CLIENT_ID,
+  clientSecret: process.env.AUTH0_CLIENT_SECRET,
   issuerBaseURL: process.env.AUTH0_ISSUER_BASE_URL,
   routes: {
     login: '/auth/login',
     logout: '/auth/logout',
     callback: '/callback',
   },
+  // Handle the post-login redirect
+  afterCallback: async (_req: any, _res: any, session: any, state: any) => {
+    // The returnTo value is passed through the state parameter
+    if (state?.returnTo) {
+      session.returnTo = state.returnTo;
+    }
+    return session;
+  },
+  getLoginState: (_req: any, options: any) => {
+    // Preserve the returnTo in the login state
+    return {
+      returnTo: options.returnTo || '/admin',
+    };
+  },
 };
 
 // Only enable Auth0 if credentials are configured
-if (authConfig.secret && authConfig.clientID && authConfig.issuerBaseURL) {
+if (authConfig.secret && authConfig.clientID && authConfig.clientSecret && authConfig.issuerBaseURL) {
   app.use(auth(authConfig));
   log('Auth0 authentication enabled');
 } else {
