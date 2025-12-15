@@ -331,19 +331,19 @@ export default function ProductDetail({ product }: ProductDetailProps) {
 
             {/* Product Details Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2 sm:gap-y-6 gap-x-4 text-sm border-y border-border py-6 bg-muted/5 rounded-sm">
-              <div className="flex justify-between sm:block">
-                <span className="text-muted-foreground block mb-1">{t("sku")}</span>
+              <div className="flex justify-between items-center sm:block">
+                <span className="text-muted-foreground block sm:mb-1">{t("sku")}</span>
                 <span className="font-medium text-base" data-testid="text-sku">{product.sku}</span>
               </div>
 
-              <div className="flex justify-between sm:block text-right sm:text-left">
-                <span className="text-muted-foreground block mb-1">{t("serialNumber")}</span>
+              <div className="flex justify-between items-center sm:block text-right sm:text-left">
+                <span className="text-muted-foreground block sm:mb-1">{t("serialNumber")}</span>
                 <span className="font-medium text-base" data-testid="text-serial">{product.id}</span>
               </div>
 
               {product.brandInfo && (
-                 <div className="flex justify-between sm:block">
-                   <div className="text-muted-foreground mb-1 flex items-center gap-1.5">
+                 <div className="flex justify-between items-center sm:block">
+                   <div className="text-muted-foreground sm:mb-1 flex items-center gap-1.5">
                       <Phone className="h-3.5 w-3.5" />
                       <span>{t("afterSaleService")}</span>
                    </div>
@@ -357,8 +357,8 @@ export default function ProductDetail({ product }: ProductDetailProps) {
               )}
 
               {product.brandInfo && (
-                 <div className="flex justify-between sm:block text-right sm:text-left">
-                    <div className="text-muted-foreground mb-1 flex items-center justify-end sm:justify-start gap-1.5">
+                 <div className="flex justify-between items-center sm:block text-right sm:text-left">
+                    <div className="text-muted-foreground sm:mb-1 flex items-center justify-end sm:justify-start gap-1.5">
                        <Mail className="h-3.5 w-3.5" />
                        <span>{t("email")}</span>
                     </div>
