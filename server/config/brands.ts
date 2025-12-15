@@ -13,6 +13,7 @@ export interface BrandInfo {
   favicon: string;
   phone: string;
   email: string;
+  categoryEmails?: Record<string, string>;  // Optional category-specific email overrides
   headerColor: string;
   maintenanceUrl: string;
   warrantyPageUrl?: string;
@@ -51,6 +52,10 @@ export const brandConfig: Record<string, BrandInfo> = {
     favicon: "/maax-favicon.ico",
     phone: "1-877-438-6229",
     email: "support@maax.com",
+    categoryEmails: {
+      "Bathtub": "bsav@maax.com",
+      "Shower Door": "lsav@maax.com",
+    },
     headerColor: "#FFFFFF",
     maintenanceUrl: "https://maax.com/services/product-maintenance",
     warrantyPageUrl: "https://maax.com/services/warranty",
