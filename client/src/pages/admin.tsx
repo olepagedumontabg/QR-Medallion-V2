@@ -8,7 +8,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Download, Upload, Database, AlertCircle, CheckCircle2, Loader2, FileUp, PlusCircle } from 'lucide-react';
+import { Download, Upload, Database, AlertCircle, CheckCircle2, Loader2, FileUp, PlusCircle, LogIn, LogOut, ShieldAlert, User } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 interface ImportResult {
   success: boolean;
@@ -16,6 +17,17 @@ interface ImportResult {
   recordsImported: number;
   errors: string[];
   timestamp: string;
+}
+
+interface AuthStatus {
+  isAuthenticated: boolean;
+  isAdmin: boolean;
+  user: {
+    name?: string;
+    email?: string;
+    picture?: string;
+    roles?: string[];
+  } | null;
 }
 
 export default function AdminPage() {
@@ -26,6 +38,10 @@ export default function AdminPage() {
   const [fileLoading, setFileLoading] = useState(false);
   const [manualLoading, setManualLoading] = useState(false);
   const [lastResult, setLastResult] = useState<ImportResult | null>(null);
+  
+  // Auth state
+  const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
 
   const [ftpConfig, setFtpConfig] = useState({
     host: '',
@@ -45,20 +61,37 @@ export default function AdminPage() {
     brand: '',
     sku: '',
     serialNumber: '',
-    dateScanned: new Date().toISOString().split('T')[0], // Today's date in YYYY-MM-DD format
+    dateScanned: new Date().toISOString().split('T')[0],
   });
 
-  // Fetch available brands on mount
+  // Check auth status on mount
   useEffect(() => {
-    fetch('/api/admin/brands')
+    fetch('/api/auth/status')
       .then(res => res.json())
       .then(data => {
-        if (data.brands) {
-          setAvailableBrands(data.brands);
-        }
+        setAuthStatus(data);
+        setAuthLoading(false);
       })
-      .catch(err => console.error('Failed to fetch brands:', err));
+      .catch(err => {
+        console.error('Failed to check auth status:', err);
+        setAuthStatus({ isAuthenticated: false, isAdmin: false, user: null });
+        setAuthLoading(false);
+      });
   }, []);
+
+  // Fetch available brands only if authenticated as admin
+  useEffect(() => {
+    if (authStatus?.isAdmin) {
+      fetch('/api/admin/brands')
+        .then(res => res.json())
+        .then(data => {
+          if (data.brands) {
+            setAvailableBrands(data.brands);
+          }
+        })
+        .catch(err => console.error('Failed to fetch brands:', err));
+    }
+  }, [authStatus?.isAdmin]);
 
   const handleManualEntry = async () => {
     if (!manualEntry.brand || !manualEntry.sku || !manualEntry.serialNumber || !manualEntry.dateScanned) {
@@ -263,12 +296,136 @@ export default function AdminPage() {
     }
   };
 
+  // Loading state
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-muted-foreground" />
+          <p className="text-muted-foreground">Checking authentication...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Not authenticated - show login prompt
+  if (!authStatus?.isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="bg-black text-white h-16 flex items-center px-4">
+          <div className="flex items-center gap-3">
+            <Database className="h-6 w-6" />
+            <h1 className="text-xl font-semibold">Admin Panel</h1>
+          </div>
+        </header>
+        
+        <div className="container mx-auto p-4 max-w-md">
+          <Card className="mt-20">
+            <CardHeader className="text-center">
+              <div className="mx-auto w-12 h-12 bg-muted rounded-full flex items-center justify-center mb-4">
+                <LogIn className="h-6 w-6" />
+              </div>
+              <CardTitle>Authentication Required</CardTitle>
+              <CardDescription>
+                Please log in to access the admin panel
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button 
+                className="w-full" 
+                size="lg"
+                onClick={() => window.location.href = '/auth/login?returnTo=/admin'}
+                data-testid="button-login"
+              >
+                <LogIn className="mr-2 h-4 w-4" />
+                Log in with Auth0
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  // Authenticated but not an admin - show access denied
+  if (!authStatus?.isAdmin) {
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="bg-black text-white h-16 flex items-center justify-between px-4">
+          <div className="flex items-center gap-3">
+            <Database className="h-6 w-6" />
+            <h1 className="text-xl font-semibold">Admin Panel</h1>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-sm">{authStatus.user?.email}</span>
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => window.location.href = '/auth/logout'}
+              data-testid="button-logout"
+              className="text-white border-white hover:bg-white/10"
+            >
+              <LogOut className="h-4 w-4" />
+            </Button>
+          </div>
+        </header>
+        
+        <div className="container mx-auto p-4 max-w-md">
+          <Card className="mt-20 border-destructive">
+            <CardHeader className="text-center">
+              <div className="mx-auto w-12 h-12 bg-destructive/10 rounded-full flex items-center justify-center mb-4">
+                <ShieldAlert className="h-6 w-6 text-destructive" />
+              </div>
+              <CardTitle>Access Denied</CardTitle>
+              <CardDescription>
+                You don't have permission to access this page. 
+                The "Medallion Admin" role is required.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="text-center">
+              <p className="text-sm text-muted-foreground mb-4">
+                Logged in as: {authStatus.user?.email}
+              </p>
+              <Button 
+                variant="outline"
+                onClick={() => window.location.href = '/auth/logout'}
+                data-testid="button-logout-denied"
+              >
+                <LogOut className="mr-2 h-4 w-4" />
+                Log out
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  // Authenticated as admin - show full admin panel
   return (
     <div className="min-h-screen bg-background">
-      <header className="bg-black text-white h-16 flex items-center px-4">
+      <header className="bg-black text-white h-16 flex items-center justify-between px-4">
         <div className="flex items-center gap-3">
           <Database className="h-6 w-6" />
           <h1 className="text-xl font-semibold">Admin Panel</h1>
+        </div>
+        <div className="flex items-center gap-3">
+          <Avatar className="h-8 w-8">
+            <AvatarImage src={authStatus.user?.picture} alt={authStatus.user?.name} />
+            <AvatarFallback>
+              <User className="h-4 w-4" />
+            </AvatarFallback>
+          </Avatar>
+          <span className="text-sm hidden sm:inline">{authStatus.user?.name || authStatus.user?.email}</span>
+          <Button 
+            variant="outline" 
+            size="icon"
+            onClick={() => window.location.href = '/auth/logout'}
+            data-testid="button-logout"
+            className="text-white border-white hover:bg-white/10"
+          >
+            <LogOut className="h-4 w-4" />
+          </Button>
         </div>
       </header>
 

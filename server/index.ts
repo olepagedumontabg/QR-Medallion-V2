@@ -1,9 +1,91 @@
 import express, { type Request, Response, NextFunction } from "express";
+import { auth, requiresAuth } from "express-openid-connect";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { startScheduledTasks } from "./services/scheduler";
 
 const app = express();
+
+// Auth0 configuration
+const authConfig = {
+  authRequired: false,
+  auth0Logout: true,
+  secret: process.env.AUTH0_SECRET,
+  baseURL: process.env.REPLIT_DEV_DOMAIN 
+    ? `https://${process.env.REPLIT_DEV_DOMAIN}`
+    : process.env.REPLIT_DEPLOYMENT_URL || 'http://localhost:5000',
+  clientID: process.env.AUTH0_CLIENT_ID,
+  issuerBaseURL: process.env.AUTH0_ISSUER_BASE_URL,
+  routes: {
+    login: '/auth/login',
+    logout: '/auth/logout',
+    callback: '/callback',
+  },
+};
+
+// Only enable Auth0 if credentials are configured
+if (authConfig.secret && authConfig.clientID && authConfig.issuerBaseURL) {
+  app.use(auth(authConfig));
+  log('Auth0 authentication enabled');
+} else {
+  log('Auth0 authentication disabled (missing credentials)');
+}
+
+// Role-checking middleware for admin routes
+const ADMIN_ROLE = 'Medallion Admin';
+const ROLE_NAMESPACE = 'https://qrmedallion.com/roles';
+
+function requiresRole(role: string) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    // @ts-ignore - oidc is added by express-openid-connect
+    if (!req.oidc?.isAuthenticated()) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    
+    // @ts-ignore
+    const user = req.oidc.user;
+    const roles = user?.[ROLE_NAMESPACE] || [];
+    
+    if (!roles.includes(role)) {
+      return res.status(403).json({ 
+        error: 'Access denied', 
+        message: `This action requires the "${role}" role` 
+      });
+    }
+    
+    next();
+  };
+}
+
+// Auth status endpoint - check if user is authenticated and has admin role
+app.get('/api/auth/status', (req: Request, res: Response) => {
+  // @ts-ignore
+  const isAuthenticated = req.oidc?.isAuthenticated() || false;
+  
+  if (!isAuthenticated) {
+    return res.json({ 
+      isAuthenticated: false,
+      isAdmin: false,
+      user: null 
+    });
+  }
+  
+  // @ts-ignore
+  const user = req.oidc.user;
+  const roles = user?.[ROLE_NAMESPACE] || [];
+  const isAdmin = roles.includes(ADMIN_ROLE);
+  
+  res.json({
+    isAuthenticated: true,
+    isAdmin,
+    user: {
+      name: user?.name,
+      email: user?.email,
+      picture: user?.picture,
+      roles,
+    }
+  });
+});
 
 declare module 'http' {
   interface IncomingMessage {

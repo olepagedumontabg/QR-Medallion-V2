@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { lookupProductBySerial } from "./services/productApi";
@@ -7,6 +7,30 @@ import { parseSalsifyWebhookLocalized } from "./services/salsifyParser";
 import { SUPPORTED_LOCALES, DEFAULT_LOCALE, type SupportedLocale } from "@shared/schema";
 import { availableBrands } from "./config/brands";
 import { z } from "zod";
+
+// Role-checking middleware for admin routes
+const ADMIN_ROLE = 'Medallion Admin';
+const ROLE_NAMESPACE = 'https://qrmedallion.com/roles';
+
+function requiresAdminRole(req: Request, res: Response, next: NextFunction) {
+  // @ts-ignore - oidc is added by express-openid-connect
+  if (!req.oidc?.isAuthenticated()) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+  
+  // @ts-ignore
+  const user = req.oidc.user;
+  const roles = user?.[ROLE_NAMESPACE] || [];
+  
+  if (!roles.includes(ADMIN_ROLE)) {
+    return res.status(403).json({ 
+      error: 'Access denied', 
+      message: `This action requires the "${ADMIN_ROLE}" role` 
+    });
+  }
+  
+  next();
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
@@ -63,13 +87,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     return records;
   }
 
-  // Get available brands for dropdown
-  app.get("/api/admin/brands", (_req, res) => {
+  // Get available brands for dropdown (protected)
+  app.get("/api/admin/brands", requiresAdminRole, (_req, res) => {
     res.json({ brands: availableBrands });
   });
 
-  // Create a single serial mapping manually
-  app.post("/api/admin/serial-mapping", async (req, res) => {
+  // Create a single serial mapping manually (protected)
+  app.post("/api/admin/serial-mapping", requiresAdminRole, async (req, res) => {
     try {
       const bodySchema = z.object({
         brand: z.string().min(1, "Brand is required"),
@@ -109,8 +133,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Serial mapping upload endpoint (accepts CSV content in request body)
-  app.post("/api/admin/import-serial-mappings", async (req, res) => {
+  // Serial mapping upload endpoint (accepts CSV content in request body) (protected)
+  app.post("/api/admin/import-serial-mappings", requiresAdminRole, async (req, res) => {
     try {
       const bodySchema = z.object({
         csvContent: z.string(),
@@ -144,9 +168,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  // FTP import endpoint - imports serial mappings from configured FTP server
+  // FTP import endpoint - imports serial mappings from configured FTP server (protected)
   // Reads configuration from secrets: FTP_HOST, FTP_USER, FTP_PASSWORD, FTP_PATH, FTP_FILENAMES
-  app.post("/api/admin/import-from-ftp", async (req, res) => {
+  app.post("/api/admin/import-from-ftp", requiresAdminRole, async (req, res) => {
     try {
       console.log('Starting FTP import...');
       
@@ -550,8 +574,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   }
 
-  // Webhook logs endpoint - returns recent webhook import status for monitoring
-  app.get("/api/admin/webhook-logs", async (req, res) => {
+  // Webhook logs endpoint - returns recent webhook import status for monitoring (protected)
+  app.get("/api/admin/webhook-logs", requiresAdminRole, async (req, res) => {
     try {
       const limit = Math.min(parseInt(req.query.limit as string) || 50, 100);
       const logs = await storage.listWebhookLogs(limit);
