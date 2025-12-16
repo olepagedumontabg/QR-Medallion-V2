@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/accordion';
 import { cn } from '@/lib/utils';
 import { formatFieldLabel, formatSpecValue } from '@/lib/formatters';
+import { applyCloudinaryAutoFormat } from '@/lib/cloudinary';
 import { LocaleSelector } from './LocaleSelector';
 import { useTranslation, useLocale } from '@/hooks/use-locale';
 import { DOCUMENT_TYPE_TRANSLATIONS } from '@/lib/translations';
@@ -212,7 +213,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                   <div key={index} className="w-full relative border border-border/10">
                      <div className="aspect-square w-full relative bg-white">
                         <img
-                          src={image}
+                          src={applyCloudinaryAutoFormat(image)}
                           alt={`${product.fullName} - View ${index + 1}`}
                           className="absolute inset-0 w-full h-full object-center object-contain"
                           loading={index === 0 ? "eager" : "lazy"}
@@ -232,7 +233,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                onTouchEnd={onTouchEnd}
              >
                 <img 
-                  src={product.images[currentImageIndex]} 
+                  src={applyCloudinaryAutoFormat(product.images[currentImageIndex])} 
                   alt="Product view" 
                   className="w-full h-full object-contain p-2 select-none"
                   draggable="false"
@@ -270,7 +271,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                         currentImageIndex === i ? "border-primary opacity-100 ring-2 ring-primary/20" : "border-transparent opacity-60 hover:opacity-100"
                       )}
                     >
-                      <img src={img} className="w-full h-full object-contain p-1" alt={`Thumbnail ${i + 1}`} />
+                      <img src={applyCloudinaryAutoFormat(img)} className="w-full h-full object-contain p-1" alt={`Thumbnail ${i + 1}`} />
                     </button>
                   ))}
                </div>
@@ -292,7 +293,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                 {product.images.map((image, index) => (
                   <div key={index} className="min-w-full h-full flex items-center justify-center bg-white">
                     <img
-                      src={image}
+                      src={applyCloudinaryAutoFormat(image)}
                       alt={`${product.fullName} - View ${index + 1}`}
                       className="w-full h-full object-contain select-none"
                       draggable="false"
