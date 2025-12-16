@@ -31,15 +31,16 @@ interface AuthStatus {
 }
 
 interface WebhookLog {
-  id: string;
-  brand: string;
+  id: number;
+  brand: string | null;
   status: string;
-  productsProcessed: number;
-  productsImported: number;
-  assetsImported: number;
-  documentsImported: number;
-  errorMessage?: string;
-  timestamp: string;
+  productsCount: number | null;
+  localizedProductsCount: number | null;
+  assetsCount: number | null;
+  documentsCount: number | null;
+  errorMessage?: string | null;
+  receivedAt: string;
+  durationMs: number | null;
 }
 
 export default function AdminPage() {
@@ -118,7 +119,7 @@ export default function AdminPage() {
         throw new Error(`HTTP ${response.status}`);
       }
       const data = await response.json();
-      setWebhookLogs(Array.isArray(data) ? data : data.logs || []);
+      setWebhookLogs(data.logs || []);
     } catch (error) {
       console.error('Failed to fetch webhook logs:', error);
       toast({
@@ -777,14 +778,19 @@ export default function AdminPage() {
                     {webhookLogs.map((log) => (
                       <div key={log.id} className="border border-border rounded-lg p-4 space-y-2">
                         <div className="flex items-start justify-between">
-                          <div>
-                            <h3 className="font-semibold">{log.brand}</h3>
+                          <div className="flex-1">
+                            <h3 className="font-semibold">{log.brand || 'No Brand'}</h3>
                             <p className="text-sm text-muted-foreground">
-                              {new Date(log.timestamp).toLocaleString()}
+                              {new Date(log.receivedAt).toLocaleString()}
                             </p>
+                            {log.durationMs && (
+                              <p className="text-xs text-muted-foreground">
+                                Duration: {log.durationMs}ms
+                              </p>
+                            )}
                           </div>
-                          <div className={`px-2 py-1 rounded-md text-sm font-medium ${
-                            log.status === 'success' 
+                          <div className={`px-3 py-1 rounded-md text-sm font-medium whitespace-nowrap ml-4 ${
+                            log.status === 'succeeded' 
                               ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' 
                               : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'
                           }`}>
@@ -794,15 +800,19 @@ export default function AdminPage() {
                         <div className="grid grid-cols-4 gap-2 text-sm">
                           <div>
                             <p className="text-muted-foreground">Products</p>
-                            <p className="font-semibold">{log.productsImported}/{log.productsProcessed}</p>
+                            <p className="font-semibold">{log.productsCount || 0}</p>
+                          </div>
+                          <div>
+                            <p className="text-muted-foreground">Localized</p>
+                            <p className="font-semibold">{log.localizedProductsCount || 0}</p>
                           </div>
                           <div>
                             <p className="text-muted-foreground">Assets</p>
-                            <p className="font-semibold">{log.assetsImported}</p>
+                            <p className="font-semibold">{log.assetsCount || 0}</p>
                           </div>
                           <div>
                             <p className="text-muted-foreground">Documents</p>
-                            <p className="font-semibold">{log.documentsImported}</p>
+                            <p className="font-semibold">{log.documentsCount || 0}</p>
                           </div>
                         </div>
                         {log.errorMessage && (
