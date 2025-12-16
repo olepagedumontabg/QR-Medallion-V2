@@ -8,7 +8,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Download, Upload, Database, AlertCircle, CheckCircle2, Loader2, FileUp, PlusCircle, LogIn, LogOut, ShieldAlert, User } from 'lucide-react';
+import { Download, Upload, Database, AlertCircle, CheckCircle2, Loader2, FileUp, PlusCircle, LogIn, LogOut, ShieldAlert, User, History } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 interface ImportResult {
@@ -28,6 +28,18 @@ interface AuthStatus {
     picture?: string;
     roles?: string[];
   } | null;
+}
+
+interface WebhookLog {
+  id: string;
+  brand: string;
+  status: string;
+  productsProcessed: number;
+  productsImported: number;
+  assetsImported: number;
+  documentsImported: number;
+  errorMessage?: string;
+  timestamp: string;
 }
 
 export default function AdminPage() {
@@ -64,6 +76,10 @@ export default function AdminPage() {
     dateScanned: new Date().toISOString().split('T')[0],
   });
 
+  // Webhook logs state
+  const [webhookLogs, setWebhookLogs] = useState<WebhookLog[]>([]);
+  const [logsLoading, setLogsLoading] = useState(false);
+
   // Check auth status on mount
   useEffect(() => {
     fetch('/api/auth/status')
@@ -92,6 +108,28 @@ export default function AdminPage() {
         .catch(err => console.error('Failed to fetch brands:', err));
     }
   }, [authStatus?.isAdmin]);
+
+  // Fetch webhook logs
+  const fetchWebhookLogs = async () => {
+    setLogsLoading(true);
+    try {
+      const response = await fetch('/admin/api/webhook-logs');
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const data = await response.json();
+      setWebhookLogs(Array.isArray(data) ? data : data.logs || []);
+    } catch (error) {
+      console.error('Failed to fetch webhook logs:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to load webhook logs',
+        variant: 'destructive',
+      });
+    } finally {
+      setLogsLoading(false);
+    }
+  };
 
   const handleManualEntry = async () => {
     if (!manualEntry.brand || !manualEntry.sku || !manualEntry.serialNumber || !manualEntry.dateScanned) {
@@ -439,7 +477,7 @@ export default function AdminPage() {
           </CardHeader>
           <CardContent>
             <Tabs defaultValue="manual" className="w-full">
-              <TabsList className="grid w-full grid-cols-4">
+              <TabsList className="grid w-full grid-cols-5">
                 <TabsTrigger value="manual" data-testid="tab-manual">
                   <PlusCircle className="w-4 h-4 mr-2" />
                   Manual Entry
@@ -455,6 +493,10 @@ export default function AdminPage() {
                 <TabsTrigger value="ftp" data-testid="tab-ftp">
                   <Download className="w-4 h-4 mr-2" />
                   FTP Import
+                </TabsTrigger>
+                <TabsTrigger value="logs" data-testid="tab-logs" onClick={fetchWebhookLogs}>
+                  <History className="w-4 h-4 mr-2" />
+                  Webhook Logs
                 </TabsTrigger>
               </TabsList>
 
@@ -715,6 +757,66 @@ export default function AdminPage() {
                     )}
                   </Button>
                 </div>
+              </TabsContent>
+
+              <TabsContent value="logs" className="space-y-4">
+                <p className="text-sm text-muted-foreground mb-4">
+                  View recent webhook import activity and status
+                </p>
+                {logsLoading ? (
+                  <div className="flex justify-center py-8">
+                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                  </div>
+                ) : webhookLogs.length === 0 ? (
+                  <Alert>
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>No webhook logs found</AlertDescription>
+                  </Alert>
+                ) : (
+                  <div className="space-y-4">
+                    {webhookLogs.map((log) => (
+                      <div key={log.id} className="border border-border rounded-lg p-4 space-y-2">
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <h3 className="font-semibold">{log.brand}</h3>
+                            <p className="text-sm text-muted-foreground">
+                              {new Date(log.timestamp).toLocaleString()}
+                            </p>
+                          </div>
+                          <div className={`px-2 py-1 rounded-md text-sm font-medium ${
+                            log.status === 'success' 
+                              ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' 
+                              : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'
+                          }`}>
+                            {log.status}
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-4 gap-2 text-sm">
+                          <div>
+                            <p className="text-muted-foreground">Products</p>
+                            <p className="font-semibold">{log.productsImported}/{log.productsProcessed}</p>
+                          </div>
+                          <div>
+                            <p className="text-muted-foreground">Assets</p>
+                            <p className="font-semibold">{log.assetsImported}</p>
+                          </div>
+                          <div>
+                            <p className="text-muted-foreground">Documents</p>
+                            <p className="font-semibold">{log.documentsImported}</p>
+                          </div>
+                        </div>
+                        {log.errorMessage && (
+                          <Alert variant="destructive" className="mt-2">
+                            <AlertCircle className="h-4 w-4" />
+                            <AlertDescription className="text-xs">
+                              {log.errorMessage}
+                            </AlertDescription>
+                          </Alert>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </TabsContent>
             </Tabs>
 
