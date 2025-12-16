@@ -45,11 +45,31 @@ function countryToLocale(countryCode: string): SupportedLocale {
 export async function registerRoutes(app: Express): Promise<Server> {
 
   // Geolocation-based locale detection endpoint
-  // Uses CDN headers (Cloudflare CF-IPCountry) or Accept-Language as fallback
-  // Note: True IP geolocation would require a third-party service like MaxMind
+  // Priority: Device preferences (Accept-Language) > Country geolocation > Default
+  // This ensures Quebec users with French browsers get fr-CA, not en-CA
   app.get('/api/locale/detect', async (req: Request, res: Response) => {
     try {
-      // Check for Cloudflare country header first (most reliable)
+      // FIRST: Check Accept-Language header (device/browser preferences take priority)
+      // This respects user's explicit language choice
+      const acceptLang = req.headers['accept-language'];
+      if (acceptLang) {
+        const languages = acceptLang.split(',').map(l => l.split(';')[0].trim());
+        for (const lang of languages) {
+          // French speakers (Quebec users) -> fr-CA
+          if (lang.startsWith('fr')) {
+            console.log(`Locale detection: Accept-Language contains French (${lang}) -> fr-CA`);
+            return res.json({ locale: 'fr-CA', source: 'accept-language', language: lang });
+          }
+          // Explicit en-CA preference
+          if (lang === 'en-CA') {
+            console.log(`Locale detection: Accept-Language=en-CA -> en-CA`);
+            return res.json({ locale: 'en-CA', source: 'accept-language', language: lang });
+          }
+        }
+      }
+
+      // SECOND: Check country geolocation as fallback for users without specific language preferences
+      // Cloudflare CF-IPCountry header
       const cfCountry = req.headers['cf-ipcountry'] as string;
       if (cfCountry && cfCountry !== 'XX') {
         const locale = countryToLocale(cfCountry);
@@ -57,28 +77,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.json({ locale, source: 'cloudflare', country: cfCountry });
       }
 
-      // Check for X-Country header (some CDNs/proxies set this)
+      // X-Country header (some CDNs/proxies set this)
       const xCountry = req.headers['x-country'] as string;
       if (xCountry) {
         const locale = countryToLocale(xCountry);
         console.log(`Locale detection: X-Country=${xCountry} -> ${locale}`);
         return res.json({ locale, source: 'x-country', country: xCountry });
-      }
-
-      // Fall back to Accept-Language header parsing
-      const acceptLang = req.headers['accept-language'];
-      if (acceptLang) {
-        const languages = acceptLang.split(',').map(l => l.split(';')[0].trim());
-        for (const lang of languages) {
-          if (lang.startsWith('fr')) {
-            console.log(`Locale detection: Accept-Language contains French -> fr-CA`);
-            return res.json({ locale: 'fr-CA', source: 'accept-language', language: lang });
-          }
-          if (lang === 'en-CA') {
-            console.log(`Locale detection: Accept-Language=en-CA -> en-CA`);
-            return res.json({ locale: 'en-CA', source: 'accept-language', language: lang });
-          }
-        }
       }
 
       // Default to en-US
