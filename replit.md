@@ -55,3 +55,72 @@ The database schema is designed around a composite primary key architecture (SKU
 ### Development Tools
 - **ESBuild**: For production server bundling.
 - **tsx**: For TypeScript execution in development.
+
+## API Endpoints
+
+### Public Endpoints (No Authentication Required)
+
+#### Product Lookup
+- **GET** `/api/products/:serialNumber` - Lookup product by serial number
+  - Query parameters: `locale` (optional, defaults to en-US)
+  - Returns: Product details including name, brand, attributes, images, and documents
+  - Example: `/api/products/ABC123?locale=fr-CA`
+
+#### Serial Mappings
+- **POST** `/api/serial-mappings` - Create a serial number to product mapping
+  - Body: `{ serialNumber, sku, brand, dateScanned }`
+  - Returns: Success/error status
+
+#### Locale Detection
+- **GET** `/api/locale/detect` - Auto-detect user's preferred locale
+  - Returns: `{ locale, source, ... }` based on device language or geolocation
+  - Sources: `accept-language`, `cloudflare`, `x-country`, `default`
+
+#### File Download
+- **GET** `/api/download` - Download documents with proper filename handling
+  - Query parameters: `url` (required), `filename` (optional)
+  - Used for branded document downloads from Cloudinary
+
+#### Webhooks
+- **POST** `/api/webhooks/salsify-import` - Receive Salsify product data exports
+  - Authentication: Query parameter `brand` required
+  - Body: Salsify JSON payload (supports both array and object formats)
+  - Handles: Products, images, documents, multi-language localization
+
+#### Cache Management
+- **POST** `/api/cache/clear-expired` - Clear expired cache entries (TTL-based)
+  - Returns: Success/error status
+
+### Admin Endpoints (Requires Auth0 "QR Medallion Admin" Role)
+
+#### Brand Management
+- **GET** `/admin/api/brands` - Get list of available brands
+  - Returns: `{ brands: [...] }`
+
+#### Manual Serial Mapping
+- **POST** `/admin/api/serial-mapping` - Manually create a serial mapping
+  - Body: `{ brand, sku, serialNumber, dateScanned }`
+  - Returns: Success status and mapping details
+
+#### CSV Import
+- **POST** `/admin/api/import-serial-mappings` - Upload CSV file with serial mappings
+  - Body: `{ csvContent: "serial_number,sku,brand\n..." }`
+  - Required columns: serial_number, sku, brand
+  - Optional columns: date_scanned
+  - Returns: Import results with count and any errors
+
+#### FTP Import
+- **POST** `/admin/api/import-from-ftp` - Import serial mappings from FTP server
+  - Uses environment secrets: FTP_HOST, FTP_USER, FTP_PASSWORD, FTP_PATH, FTP_FILENAMES
+  - Returns: Import results with count and any errors
+
+#### Webhook Logs
+- **GET** `/admin/api/webhook-logs` - View webhook import history
+  - Query parameters: `limit` (optional, default 50, max 100)
+  - Returns: Array of webhook logs with status, timing, and error details
+
+### Frontend Routes (Client-Side)
+
+- **GET** `/` - Home page / Serial number lookup page
+- **GET** `/product/:serialNumber` - Product detail page (redirects from QR code URL)
+- **GET** `/admin` - Admin panel (protected by Auth0 login)
