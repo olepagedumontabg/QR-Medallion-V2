@@ -148,12 +148,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   // Get available brands for dropdown (protected)
-  app.get("/api/admin/brands", requiresAdminRole, (_req, res) => {
+  app.get("/admin/api/brands", requiresAdminRole, (_req, res) => {
     res.json({ brands: availableBrands });
   });
 
   // Create a single serial mapping manually (protected)
-  app.post("/api/admin/serial-mapping", requiresAdminRole, async (req, res) => {
+  app.post("/admin/api/serial-mapping", requiresAdminRole, async (req, res) => {
     try {
       const bodySchema = z.object({
         brand: z.string().min(1, "Brand is required"),
@@ -194,7 +194,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Serial mapping upload endpoint (accepts CSV content in request body) (protected)
-  app.post("/api/admin/import-serial-mappings", requiresAdminRole, async (req, res) => {
+  app.post("/admin/api/import-serial-mappings", requiresAdminRole, async (req, res) => {
     try {
       const bodySchema = z.object({
         csvContent: z.string(),
@@ -230,7 +230,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // FTP import endpoint - imports serial mappings from configured FTP server (protected)
   // Reads configuration from secrets: FTP_HOST, FTP_USER, FTP_PASSWORD, FTP_PATH, FTP_FILENAMES
-  app.post("/api/admin/import-from-ftp", requiresAdminRole, async (req, res) => {
+  app.post("/admin/api/import-from-ftp", requiresAdminRole, async (req, res) => {
     try {
       console.log('Starting FTP import...');
       
@@ -635,7 +635,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   // Webhook logs endpoint - returns recent webhook import status for monitoring (protected)
-  app.get("/api/admin/webhook-logs", requiresAdminRole, async (req, res) => {
+  app.get("/admin/api/webhook-logs", requiresAdminRole, async (req, res) => {
     try {
       const limit = Math.min(parseInt(req.query.limit as string) || 50, 100);
       const logs = await storage.listWebhookLogs(limit);

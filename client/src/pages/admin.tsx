@@ -82,7 +82,7 @@ export default function AdminPage() {
   // Fetch available brands only if authenticated as admin
   useEffect(() => {
     if (authStatus?.isAdmin) {
-      fetch('/api/admin/brands')
+      fetch('/admin/api/brands')
         .then(res => res.json())
         .then(data => {
           if (data.brands) {
@@ -105,7 +105,7 @@ export default function AdminPage() {
 
     setManualLoading(true);
     try {
-      const response = await fetch('/api/admin/serial-mapping', {
+      const response = await fetch('/admin/api/serial-mapping', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(manualEntry),
@@ -255,7 +255,7 @@ export default function AdminPage() {
     try {
       const csvContent = await selectedFile.text();
 
-      const response = await fetch('/api/admin/import-serial-mappings', {
+      const response = await fetch('/admin/api/import-serial-mappings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ csvContent }),
