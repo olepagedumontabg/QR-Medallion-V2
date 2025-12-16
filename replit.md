@@ -29,6 +29,7 @@ The database schema is designed around a composite primary key architecture (SKU
   - First-visit detection: When no stored locale preference exists, the app fetches geo-detected locale from the server.
   - Auto-switch for unavailable locales: If a product lacks data for the user's current locale, automatically switches to the first available locale.
 - **Data Import Strategy**: Supports FTP CSV imports and Salsify webhooks. Salsify integration handles two payload formats, filters by product inheritance level, and extracts brand information dynamically. Webhook status is tracked via `Webhook Logs`.
+- **Cloudinary Image Optimization**: Automatically applies `f_auto` transformation to Cloudinary image URLs during Salsify webhook imports. This enables automatic format selection (WebP, AVIF, JPEG) based on browser capabilities, reducing image file sizes by ~30% for faster page loads. Only applied to image asset fields (Lifestyle Image, Crop Image, Alternative Images), not document fields (PDFs).
 - **Deterministic ID Generation**: Ensures import idempotency for products, assets, and documents, preventing duplicates.
 - **Caching Strategy**: Product data is cached in the database with a 24-hour TTL, reducing external API calls.
 - **Document Download System**: Uses Cloudinary with `fl_attachment` for direct, branded document downloads, preserving original filenames.
