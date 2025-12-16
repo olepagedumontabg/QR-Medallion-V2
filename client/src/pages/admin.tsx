@@ -32,7 +32,7 @@ interface AuthStatus {
 
 interface WebhookLog {
   id: number;
-  brand: string | null;
+  locale: string | null;
   status: string;
   productsCount: number | null;
   localizedProductsCount: number | null;
@@ -42,6 +42,14 @@ interface WebhookLog {
   receivedAt: string;
   durationMs: number | null;
 }
+
+// Helper function to convert milliseconds to MM:SS format
+const formatDuration = (ms: number): string => {
+  const totalSeconds = Math.floor(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+};
 
 export default function AdminPage() {
   const { toast } = useToast();
@@ -779,13 +787,19 @@ export default function AdminPage() {
                       <div key={log.id} className="border border-border rounded-lg p-4 space-y-2">
                         <div className="flex items-start justify-between">
                           <div className="flex-1">
-                            <h3 className="font-semibold">{log.brand || 'No Brand'}</h3>
-                            <p className="text-sm text-muted-foreground">
-                              {new Date(log.receivedAt).toLocaleString()}
-                            </p>
+                            <div className="flex items-center gap-2">
+                              <p className="text-sm text-muted-foreground">
+                                {new Date(log.receivedAt).toLocaleString()}
+                              </p>
+                              {log.locale && (
+                                <span className="text-xs bg-muted px-2 py-1 rounded">
+                                  {log.locale}
+                                </span>
+                              )}
+                            </div>
                             {log.durationMs && (
-                              <p className="text-xs text-muted-foreground">
-                                Duration: {log.durationMs}ms
+                              <p className="text-xs text-muted-foreground mt-1">
+                                Duration: {formatDuration(log.durationMs)}
                               </p>
                             )}
                           </div>
