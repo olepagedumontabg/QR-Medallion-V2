@@ -21,6 +21,13 @@ The database schema is designed around a composite primary key architecture (SKU
 - **Composite Primary Key Architecture**: Uses (sku, brand) for product identification, allowing unique product data per brand for the same SKU.
 - **Serial Number History**: Tracks reassignment of serial numbers over time, with lookups returning the most recent assignment.
 - **Multi-Language Localization**: Supports en-US, en-CA, fr-CA with a translation child-table strategy and locale fallback. Frontend and API support locale-specific data retrieval.
+- **Geo-Location Based Locale Detection**: Automatic locale detection via `/api/locale/detect` endpoint with the following priority order:
+  1. **Device/Browser Preferences (Accept-Language header)**: Takes priority to respect user's explicit language choice. French browser settings → fr-CA, en-CA settings → en-CA.
+  2. **Country Geolocation (Cloudflare CF-IPCountry or X-Country headers)**: Falls back to country-based detection. Canada → en-CA, France → fr-CA, US → en-US.
+  3. **Default**: Falls back to en-US if no detection signals available.
+  - This design ensures Quebec users with French browser settings automatically receive fr-CA content, while English-speaking Canadians get en-CA.
+  - First-visit detection: When no stored locale preference exists, the app fetches geo-detected locale from the server.
+  - Auto-switch for unavailable locales: If a product lacks data for the user's current locale, automatically switches to the first available locale.
 - **Data Import Strategy**: Supports FTP CSV imports and Salsify webhooks. Salsify integration handles two payload formats, filters by product inheritance level, and extracts brand information dynamically. Webhook status is tracked via `Webhook Logs`.
 - **Deterministic ID Generation**: Ensures import idempotency for products, assets, and documents, preventing duplicates.
 - **Caching Strategy**: Product data is cached in the database with a 24-hour TTL, reducing external API calls.
