@@ -32,7 +32,63 @@ function requiresAdminRole(req: Request, res: Response, next: NextFunction) {
   next();
 }
 
+// Map country code to locale
+function countryToLocale(countryCode: string): SupportedLocale {
+  const countryMap: Record<string, SupportedLocale> = {
+    'CA': 'en-CA',
+    'US': 'en-US',
+    'FR': 'fr-CA',
+  };
+  return countryMap[countryCode?.toUpperCase()] || DEFAULT_LOCALE;
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
+
+  // Geolocation-based locale detection endpoint
+  // Uses CDN headers (Cloudflare CF-IPCountry) or Accept-Language as fallback
+  // Note: True IP geolocation would require a third-party service like MaxMind
+  app.get('/api/locale/detect', async (req: Request, res: Response) => {
+    try {
+      // Check for Cloudflare country header first (most reliable)
+      const cfCountry = req.headers['cf-ipcountry'] as string;
+      if (cfCountry && cfCountry !== 'XX') {
+        const locale = countryToLocale(cfCountry);
+        console.log(`Locale detection: CF-IPCountry=${cfCountry} -> ${locale}`);
+        return res.json({ locale, source: 'cloudflare', country: cfCountry });
+      }
+
+      // Check for X-Country header (some CDNs/proxies set this)
+      const xCountry = req.headers['x-country'] as string;
+      if (xCountry) {
+        const locale = countryToLocale(xCountry);
+        console.log(`Locale detection: X-Country=${xCountry} -> ${locale}`);
+        return res.json({ locale, source: 'x-country', country: xCountry });
+      }
+
+      // Fall back to Accept-Language header parsing
+      const acceptLang = req.headers['accept-language'];
+      if (acceptLang) {
+        const languages = acceptLang.split(',').map(l => l.split(';')[0].trim());
+        for (const lang of languages) {
+          if (lang.startsWith('fr')) {
+            console.log(`Locale detection: Accept-Language contains French -> fr-CA`);
+            return res.json({ locale: 'fr-CA', source: 'accept-language', language: lang });
+          }
+          if (lang === 'en-CA') {
+            console.log(`Locale detection: Accept-Language=en-CA -> en-CA`);
+            return res.json({ locale: 'en-CA', source: 'accept-language', language: lang });
+          }
+        }
+      }
+
+      // Default to en-US
+      console.log(`Locale detection: No geo info found, defaulting to ${DEFAULT_LOCALE}`);
+      return res.json({ locale: DEFAULT_LOCALE, source: 'default' });
+    } catch (error) {
+      console.error('Locale detection error:', error);
+      return res.json({ locale: DEFAULT_LOCALE, source: 'error' });
+    }
+  });
   
   // Parse CSV for serial mappings with header mapping
   function parseSerialMappingsCsv(csvContent: string) {

@@ -6,6 +6,7 @@ export type SupportedLocale = typeof SUPPORTED_LOCALES[number];
 export const DEFAULT_LOCALE: SupportedLocale = 'en-US';
 
 const LOCALE_STORAGE_KEY = 'user-locale';
+const GEO_DETECTED_KEY = 'geo-locale-detected';
 
 interface LocaleContextType {
   locale: SupportedLocale;
@@ -59,6 +60,20 @@ function getUrlLocale(): SupportedLocale | null {
   return null;
 }
 
+async function fetchGeoLocale(): Promise<SupportedLocale | null> {
+  try {
+    const response = await fetch('/api/locale/detect');
+    if (!response.ok) return null;
+    const data = await response.json();
+    if (data.locale && SUPPORTED_LOCALES.includes(data.locale)) {
+      return data.locale as SupportedLocale;
+    }
+  } catch (e) {
+    console.error('Failed to fetch geo locale:', e);
+  }
+  return null;
+}
+
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<SupportedLocale>(() => {
     return getUrlLocale() || getStoredLocale() || detectBrowserLocale();
@@ -74,6 +89,21 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     if (urlLocale && urlLocale !== locale) {
       setLocaleState(urlLocale);
       localStorage.setItem(LOCALE_STORAGE_KEY, urlLocale);
+      return;
+    }
+
+    // If no stored locale and geo detection hasn't run yet, fetch geo locale
+    const storedLocale = getStoredLocale();
+    const geoDetected = sessionStorage.getItem(GEO_DETECTED_KEY);
+    
+    if (!storedLocale && !geoDetected) {
+      sessionStorage.setItem(GEO_DETECTED_KEY, 'true');
+      fetchGeoLocale().then(geoLocale => {
+        if (geoLocale && geoLocale !== locale) {
+          setLocaleState(geoLocale);
+          localStorage.setItem(LOCALE_STORAGE_KEY, geoLocale);
+        }
+      });
     }
   }, []);
 

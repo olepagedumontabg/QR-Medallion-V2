@@ -48,10 +48,9 @@ interface ProductData {
 export default function ProductPage() {
   const params = useParams();
   const [, setLocation] = useLocation();
-  const { locale } = useLocale();
+  const { locale, setLocale } = useLocale();
   const { t } = useTranslation();
   const serialNumber = params.serialNumber;
-
   const { data: product, isLoading, error } = useQuery<ProductData>({
     queryKey: ["/api/products", serialNumber, locale],
     queryFn: async () => {
@@ -63,6 +62,17 @@ export default function ProductPage() {
     },
     enabled: !!serialNumber,
   });
+
+  // Auto-switch to first available locale if current locale is not available
+  useEffect(() => {
+    if (product?.availableLocales && product.availableLocales.length > 0) {
+      if (!product.availableLocales.includes(locale)) {
+        const firstAvailable = product.availableLocales[0] as typeof locale;
+        console.log(`Current locale "${locale}" not available, switching to "${firstAvailable}"`);
+        setLocale(firstAvailable);
+      }
+    }
+  }, [product?.availableLocales, locale, setLocale]);
 
   useEffect(() => {
     if (product) {
