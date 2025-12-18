@@ -15,6 +15,8 @@ import {
   type InsertProductDocumentLocalized,
   type WebhookLog,
   type InsertWebhookLog,
+  type AnalyticsEvent,
+  type InsertAnalyticsEvent,
   serialMappings,
   apiCache,
   products,
@@ -23,6 +25,7 @@ import {
   productsLocalized,
   productDocumentsLocalized,
   webhookLogs,
+  analyticsEvents,
   LOCALE_FALLBACK_CHAIN,
   DEFAULT_LOCALE,
   type SupportedLocale,
@@ -79,6 +82,17 @@ export interface IStorage {
   createWebhookLog(log: InsertWebhookLog): Promise<WebhookLog>;
   updateWebhookLog(id: number, updates: Partial<InsertWebhookLog>): Promise<WebhookLog | undefined>;
   listWebhookLogs(limit?: number): Promise<WebhookLog[]>;
+  
+  // Analytics operations
+  trackEvent(event: InsertAnalyticsEvent): Promise<AnalyticsEvent>;
+  getAnalyticsSummary(days?: number): Promise<{
+    totalLookups: number;
+    totalDownloads: number;
+    totalWarrantyClicks: number;
+    lookupsByBrand: Record<string, number>;
+    downloadsByType: Record<string, number>;
+    dailyStats: Array<{ date: string; lookups: number; downloads: number; warrantyClicks: number }>;
+  }>;
 }
 
 export class MemStorage implements IStorage {
@@ -327,6 +341,41 @@ export class MemStorage implements IStorage {
   async listWebhookLogs(_limit?: number): Promise<WebhookLog[]> {
     console.warn('MemStorage: listWebhookLogs not implemented');
     return [];
+  }
+
+  async trackEvent(_event: InsertAnalyticsEvent): Promise<AnalyticsEvent> {
+    console.warn('MemStorage: trackEvent not implemented');
+    return {
+      id: 1,
+      eventType: _event.eventType,
+      serialNumber: _event.serialNumber ?? null,
+      sku: _event.sku ?? null,
+      brand: _event.brand ?? null,
+      locale: _event.locale ?? null,
+      documentType: _event.documentType ?? null,
+      documentName: _event.documentName ?? null,
+      userAgent: _event.userAgent ?? null,
+      createdAt: new Date(),
+    };
+  }
+
+  async getAnalyticsSummary(_days?: number): Promise<{
+    totalLookups: number;
+    totalDownloads: number;
+    totalWarrantyClicks: number;
+    lookupsByBrand: Record<string, number>;
+    downloadsByType: Record<string, number>;
+    dailyStats: Array<{ date: string; lookups: number; downloads: number; warrantyClicks: number }>;
+  }> {
+    console.warn('MemStorage: getAnalyticsSummary not implemented');
+    return {
+      totalLookups: 0,
+      totalDownloads: 0,
+      totalWarrantyClicks: 0,
+      lookupsByBrand: {},
+      downloadsByType: {},
+      dailyStats: [],
+    };
   }
 }
 
@@ -811,6 +860,84 @@ class DbStorage implements IStorage {
       .from(webhookLogs)
       .orderBy(desc(webhookLogs.receivedAt))
       .limit(limit);
+  }
+
+  // Analytics operations
+  async trackEvent(event: InsertAnalyticsEvent): Promise<AnalyticsEvent> {
+    const [result] = await db
+      .insert(analyticsEvents)
+      .values(event)
+      .returning();
+    return result;
+  }
+
+  async getAnalyticsSummary(days: number = 30): Promise<{
+    totalLookups: number;
+    totalDownloads: number;
+    totalWarrantyClicks: number;
+    lookupsByBrand: Record<string, number>;
+    downloadsByType: Record<string, number>;
+    dailyStats: Array<{ date: string; lookups: number; downloads: number; warrantyClicks: number }>;
+  }> {
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - days);
+
+    // Get all events within the time period
+    const events = await db
+      .select()
+      .from(analyticsEvents)
+      .where(sql`${analyticsEvents.createdAt} >= ${startDate}`);
+
+    // Calculate totals
+    let totalLookups = 0;
+    let totalDownloads = 0;
+    let totalWarrantyClicks = 0;
+    const lookupsByBrand: Record<string, number> = {};
+    const downloadsByType: Record<string, number> = {};
+    const dailyMap: Record<string, { lookups: number; downloads: number; warrantyClicks: number }> = {};
+
+    for (const event of events) {
+      const dateKey = event.createdAt.toISOString().split('T')[0];
+      
+      if (!dailyMap[dateKey]) {
+        dailyMap[dateKey] = { lookups: 0, downloads: 0, warrantyClicks: 0 };
+      }
+
+      switch (event.eventType) {
+        case 'product_lookup':
+          totalLookups++;
+          dailyMap[dateKey].lookups++;
+          if (event.brand) {
+            lookupsByBrand[event.brand] = (lookupsByBrand[event.brand] || 0) + 1;
+          }
+          break;
+        case 'document_download':
+          totalDownloads++;
+          dailyMap[dateKey].downloads++;
+          if (event.documentType) {
+            downloadsByType[event.documentType] = (downloadsByType[event.documentType] || 0) + 1;
+          }
+          break;
+        case 'warranty_click':
+          totalWarrantyClicks++;
+          dailyMap[dateKey].warrantyClicks++;
+          break;
+      }
+    }
+
+    // Convert daily map to sorted array
+    const dailyStats = Object.entries(dailyMap)
+      .map(([date, stats]) => ({ date, ...stats }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    return {
+      totalLookups,
+      totalDownloads,
+      totalWarrantyClicks,
+      lookupsByBrand,
+      downloadsByType,
+      dailyStats,
+    };
   }
 }
 

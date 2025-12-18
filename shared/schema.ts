@@ -104,6 +104,20 @@ export const productDocumentsLocalized = pgTable("product_documents_localized", 
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Analytics events for tracking app usage
+export const analyticsEvents = pgTable("analytics_events", {
+  id: serial("id").primaryKey(),
+  eventType: varchar("event_type", { length: 50 }).notNull(), // product_lookup, document_download, warranty_click
+  serialNumber: varchar("serial_number", { length: 255 }),
+  sku: varchar("sku", { length: 255 }),
+  brand: varchar("brand", { length: 255 }),
+  locale: varchar("locale", { length: 10 }),
+  documentType: varchar("document_type", { length: 100 }), // For document downloads
+  documentName: text("document_name"), // For document downloads
+  userAgent: text("user_agent"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Webhook logs for tracking Salsify import status
 export const webhookLogs = pgTable("webhook_logs", {
   id: serial("id").primaryKey(),
@@ -160,6 +174,11 @@ export const insertWebhookLogSchema = createInsertSchema(webhookLogs).omit({
   updatedAt: true,
 });
 
+export const insertAnalyticsEventSchema = createInsertSchema(analyticsEvents).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type SerialMapping = typeof serialMappings.$inferSelect;
 export type InsertSerialMapping = z.infer<typeof insertSerialMappingSchema>;
 export type ApiCache = typeof apiCache.$inferSelect;
@@ -176,3 +195,5 @@ export type ProductDocumentLocalized = typeof productDocumentsLocalized.$inferSe
 export type InsertProductDocumentLocalized = z.infer<typeof insertProductDocumentLocalizedSchema>;
 export type WebhookLog = typeof webhookLogs.$inferSelect;
 export type InsertWebhookLog = z.infer<typeof insertWebhookLogSchema>;
+export type AnalyticsEvent = typeof analyticsEvents.$inferSelect;
+export type InsertAnalyticsEvent = z.infer<typeof insertAnalyticsEventSchema>;
