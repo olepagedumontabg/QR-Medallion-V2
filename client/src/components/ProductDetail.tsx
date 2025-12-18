@@ -432,7 +432,7 @@ export default function ProductDetail({ product, serialNumber }: ProductDetailPr
                             href={downloadUrl}
                             className="flex w-full items-center justify-between p-1 -m-1 rounded-md hover:bg-muted/50 transition-colors"
                             data-testid={`document-file-${index}`}
-                            onClick={() => trackDocumentDownload(product.sku, product.brand, file.type, file.name, locale)}
+                            onClick={() => trackDocumentDownload(product.sku, product.brand, file.name, file.name, locale)}
                           >
                             <span className="text-base font-medium text-foreground underline decoration-2 decoration-black underline-offset-2 text-left">
                               {translatedName}
