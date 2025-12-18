@@ -119,6 +119,17 @@ The database schema is designed around a composite primary key architecture (SKU
   - Query parameters: `limit` (optional, default 50, max 100)
   - Returns: Array of webhook logs with status, timing, and error details
 
+#### Analytics
+- **GET** `/admin/api/analytics` - View usage analytics summary
+  - Query parameters: `days` (optional, default 30, max 365)
+  - Returns: `{ totalLookups, totalDownloads, totalWarrantyClicks, lookupsByBrand, downloadsByType, dailyStats, period }`
+
+#### Analytics Tracking (Public)
+- **POST** `/api/analytics/track` - Track analytics events
+  - Body: `{ eventType: 'product_lookup' | 'document_download' | 'warranty_click', serialNumber?, sku?, brand?, locale?, documentType?, documentName? }`
+  - Returns: `{ success: true }`
+  - Note: Public endpoint, automatically captures user agent
+
 ### Frontend Routes (Client-Side)
 
 - **GET** `/` - Home page / Serial number lookup page

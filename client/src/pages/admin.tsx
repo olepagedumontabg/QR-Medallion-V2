@@ -8,7 +8,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Download, Upload, Database, AlertCircle, CheckCircle2, Loader2, FileUp, PlusCircle, LogIn, LogOut, ShieldAlert, User, History } from 'lucide-react';
+import { Download, Upload, Database, AlertCircle, CheckCircle2, Loader2, FileUp, PlusCircle, LogIn, LogOut, ShieldAlert, User, History, BarChart3, TrendingUp, FileDown, Shield } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 interface ImportResult {
@@ -41,6 +41,16 @@ interface WebhookLog {
   errorMessage?: string | null;
   receivedAt: string;
   durationMs: number | null;
+}
+
+interface AnalyticsSummary {
+  totalLookups: number;
+  totalDownloads: number;
+  totalWarrantyClicks: number;
+  lookupsByBrand: Record<string, number>;
+  downloadsByType: Record<string, number>;
+  dailyStats: Array<{ date: string; lookups: number; downloads: number; warrantyClicks: number }>;
+  period: string;
 }
 
 // Helper function to convert milliseconds to MM:SS format
@@ -89,6 +99,11 @@ export default function AdminPage() {
   const [webhookLogs, setWebhookLogs] = useState<WebhookLog[]>([]);
   const [logsLoading, setLogsLoading] = useState(false);
 
+  // Analytics state
+  const [analytics, setAnalytics] = useState<AnalyticsSummary | null>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [analyticsDays, setAnalyticsDays] = useState(30);
+
   // Check auth status on mount
   useEffect(() => {
     fetch('/api/auth/status')
@@ -104,7 +119,7 @@ export default function AdminPage() {
       });
   }, []);
 
-  // Fetch available brands only if authenticated as admin
+  // Fetch available brands and analytics only if authenticated as admin
   useEffect(() => {
     if (authStatus?.isAdmin) {
       fetch('/admin/api/brands')
@@ -115,6 +130,12 @@ export default function AdminPage() {
           }
         })
         .catch(err => console.error('Failed to fetch brands:', err));
+      
+      // Auto-fetch analytics on load
+      fetch(`/admin/api/analytics?days=${analyticsDays}`)
+        .then(res => res.json())
+        .then(data => setAnalytics(data))
+        .catch(err => console.error('Failed to fetch analytics:', err));
     }
   }, [authStatus?.isAdmin]);
 
@@ -137,6 +158,28 @@ export default function AdminPage() {
       });
     } finally {
       setLogsLoading(false);
+    }
+  };
+
+  // Fetch analytics data
+  const fetchAnalytics = async (days: number = 30) => {
+    setAnalyticsLoading(true);
+    try {
+      const response = await fetch(`/admin/api/analytics?days=${days}`);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const data = await response.json();
+      setAnalytics(data);
+    } catch (error) {
+      console.error('Failed to fetch analytics:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to load analytics data',
+        variant: 'destructive',
+      });
+    } finally {
+      setAnalyticsLoading(false);
     }
   };
 
@@ -485,8 +528,12 @@ export default function AdminPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Tabs defaultValue="manual" className="w-full">
-              <TabsList className="grid w-full grid-cols-5">
+            <Tabs defaultValue="analytics" className="w-full">
+              <TabsList className="grid w-full grid-cols-6">
+                <TabsTrigger value="analytics" data-testid="tab-analytics" onClick={() => fetchAnalytics(analyticsDays)}>
+                  <BarChart3 className="w-4 h-4 mr-2" />
+                  Analytics
+                </TabsTrigger>
                 <TabsTrigger value="manual" data-testid="tab-manual">
                   <PlusCircle className="w-4 h-4 mr-2" />
                   Manual Entry
@@ -505,9 +552,156 @@ export default function AdminPage() {
                 </TabsTrigger>
                 <TabsTrigger value="logs" data-testid="tab-logs" onClick={fetchWebhookLogs}>
                   <History className="w-4 h-4 mr-2" />
-                  Webhook Logs
+                  Logs
                 </TabsTrigger>
               </TabsList>
+
+              <TabsContent value="analytics" className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm text-muted-foreground">
+                    View usage metrics for your QR code product lookup app
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <Select
+                      value={analyticsDays.toString()}
+                      onValueChange={(value) => {
+                        const days = parseInt(value);
+                        setAnalyticsDays(days);
+                        fetchAnalytics(days);
+                      }}
+                    >
+                      <SelectTrigger className="w-32" data-testid="select-analytics-period">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="7">Last 7 days</SelectItem>
+                        <SelectItem value="30">Last 30 days</SelectItem>
+                        <SelectItem value="90">Last 90 days</SelectItem>
+                        <SelectItem value="365">Last year</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => fetchAnalytics(analyticsDays)}
+                      disabled={analyticsLoading}
+                      data-testid="button-refresh-analytics"
+                    >
+                      {analyticsLoading ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <TrendingUp className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </div>
+                </div>
+
+                {analyticsLoading && !analytics ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                  </div>
+                ) : analytics ? (
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-3 gap-4">
+                      <Card>
+                        <CardContent className="pt-6">
+                          <div className="flex items-center gap-3">
+                            <div className="rounded-full bg-blue-100 dark:bg-blue-900/20 p-3">
+                              <TrendingUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                            </div>
+                            <div>
+                              <p className="text-2xl font-bold" data-testid="stat-total-lookups">{analytics.totalLookups}</p>
+                              <p className="text-sm text-muted-foreground">Product Lookups</p>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                      <Card>
+                        <CardContent className="pt-6">
+                          <div className="flex items-center gap-3">
+                            <div className="rounded-full bg-green-100 dark:bg-green-900/20 p-3">
+                              <FileDown className="h-5 w-5 text-green-600 dark:text-green-400" />
+                            </div>
+                            <div>
+                              <p className="text-2xl font-bold" data-testid="stat-total-downloads">{analytics.totalDownloads}</p>
+                              <p className="text-sm text-muted-foreground">Document Downloads</p>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                      <Card>
+                        <CardContent className="pt-6">
+                          <div className="flex items-center gap-3">
+                            <div className="rounded-full bg-purple-100 dark:bg-purple-900/20 p-3">
+                              <Shield className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                            </div>
+                            <div>
+                              <p className="text-2xl font-bold" data-testid="stat-total-warranty">{analytics.totalWarrantyClicks}</p>
+                              <p className="text-sm text-muted-foreground">Warranty Claims</p>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </div>
+
+                    {Object.keys(analytics.lookupsByBrand).length > 0 && (
+                      <Card>
+                        <CardHeader className="pb-3">
+                          <CardTitle className="text-lg">Lookups by Brand</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="space-y-2">
+                            {Object.entries(analytics.lookupsByBrand)
+                              .sort(([, a], [, b]) => b - a)
+                              .map(([brand, count]) => (
+                                <div key={brand} className="flex items-center justify-between py-2 border-b border-border/50 last:border-0">
+                                  <span className="font-medium">{brand}</span>
+                                  <span className="text-muted-foreground">{count}</span>
+                                </div>
+                              ))}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    )}
+
+                    {Object.keys(analytics.downloadsByType).length > 0 && (
+                      <Card>
+                        <CardHeader className="pb-3">
+                          <CardTitle className="text-lg">Downloads by Document Type</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="space-y-2">
+                            {Object.entries(analytics.downloadsByType)
+                              .sort(([, a], [, b]) => b - a)
+                              .map(([docType, count]) => (
+                                <div key={docType} className="flex items-center justify-between py-2 border-b border-border/50 last:border-0">
+                                  <span className="font-medium">{docType}</span>
+                                  <span className="text-muted-foreground">{count}</span>
+                                </div>
+                              ))}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    )}
+
+                    {analytics.totalLookups === 0 && analytics.totalDownloads === 0 && analytics.totalWarrantyClicks === 0 && (
+                      <Alert>
+                        <AlertCircle className="h-4 w-4" />
+                        <AlertDescription>
+                          No analytics data recorded yet. Events will appear here as users interact with your app.
+                        </AlertDescription>
+                      </Alert>
+                    )}
+                  </div>
+                ) : (
+                  <Alert>
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>
+                      Click the refresh button to load analytics data
+                    </AlertDescription>
+                  </Alert>
+                )}
+              </TabsContent>
 
               <TabsContent value="manual" className="space-y-4">
                 <p className="text-sm text-muted-foreground mb-4">

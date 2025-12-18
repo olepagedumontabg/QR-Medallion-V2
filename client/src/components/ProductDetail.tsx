@@ -12,6 +12,7 @@ import { applyCloudinaryAutoFormat } from '@/lib/cloudinary';
 import { LocaleSelector } from './LocaleSelector';
 import { useTranslation, useLocale } from '@/hooks/use-locale';
 import { DOCUMENT_TYPE_TRANSLATIONS } from '@/lib/translations';
+import { trackDocumentDownload, trackWarrantyClick } from '@/lib/analytics';
 
 type WarrantyFormField = 'name' | 'sku' | 'brand' | 'description';
 
@@ -55,6 +56,7 @@ interface ProductData {
 
 interface ProductDetailProps {
   product: ProductData;
+  serialNumber: string;
   onNewSearch?: () => void;
 }
 
@@ -75,7 +77,7 @@ const sectionTranslationKeys: Record<string, "productSpecifications" | "warranty
   "Additional Information": "additionalInformation",
 };
 
-export default function ProductDetail({ product }: ProductDetailProps) {
+export default function ProductDetail({ product, serialNumber }: ProductDetailProps) {
   const { t } = useTranslation();
   const { locale } = useLocale();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -430,6 +432,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                             href={downloadUrl}
                             className="flex w-full items-center justify-between p-1 -m-1 rounded-md hover:bg-muted/50 transition-colors"
                             data-testid={`document-file-${index}`}
+                            onClick={() => trackDocumentDownload(product.sku, product.brand, file.type, file.name, locale)}
                           >
                             <span className="text-base font-medium text-foreground underline decoration-2 decoration-black underline-offset-2 text-left">
                               {translatedName}
@@ -471,6 +474,8 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                           target="_blank"
                           rel="noopener noreferrer"
                           className={linkStyles}
+                          onClick={() => trackWarrantyClick(serialNumber, product.sku, product.brand)}
+                          data-testid="link-warranty-claim"
                         >
                           {t("submitWarrantyClaim")}
                         </a>

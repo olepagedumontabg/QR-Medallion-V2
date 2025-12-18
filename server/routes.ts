@@ -651,6 +651,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Analytics tracking endpoint - tracks product lookups, document downloads, warranty clicks
+  app.post("/api/analytics/track", async (req, res) => {
+    try {
+      const { eventType, serialNumber, sku, brand, locale, documentType, documentName } = req.body;
+      
+      if (!eventType || !['product_lookup', 'document_download', 'warranty_click'].includes(eventType)) {
+        return res.status(400).json({ error: "Invalid event type" });
+      }
+
+      const userAgent = req.headers['user-agent'] || null;
+
+      await storage.trackEvent({
+        eventType,
+        serialNumber: serialNumber || null,
+        sku: sku || null,
+        brand: brand || null,
+        locale: locale || null,
+        documentType: documentType || null,
+        documentName: documentName || null,
+        userAgent,
+      });
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error tracking analytics event:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // Analytics summary endpoint - returns usage metrics (protected)
+  app.get("/admin/api/analytics", requiresAdminRole, async (req, res) => {
+    try {
+      const days = Math.min(parseInt(req.query.days as string) || 30, 365);
+      const summary = await storage.getAnalyticsSummary(days);
+      
+      res.json({
+        ...summary,
+        period: `${days} days`,
+        timestamp: new Date().toISOString(),
+      });
+    } catch (error) {
+      console.error("Error fetching analytics:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
   // Document download proxy - forces download for cross-origin files
   app.get("/api/download", async (req, res) => {
     try {

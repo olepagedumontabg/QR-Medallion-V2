@@ -1,10 +1,11 @@
 import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import ProductDetail from "@/components/ProductDetail";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { useLocale, useTranslation } from "@/hooks/use-locale";
+import { trackProductLookup } from "@/lib/analytics";
 
 type WarrantyFormField = 'name' | 'sku' | 'brand' | 'description';
 
@@ -51,6 +52,7 @@ export default function ProductPage() {
   const { locale, setLocale } = useLocale();
   const { t } = useTranslation();
   const serialNumber = params.serialNumber;
+  const trackedRef = useRef<string | null>(null);
   const { data: product, isLoading, error } = useQuery<ProductData>({
     queryKey: ["/api/products", serialNumber, locale],
     queryFn: async () => {
@@ -73,6 +75,14 @@ export default function ProductPage() {
       }
     }
   }, [product?.availableLocales, locale, setLocale]);
+
+  // Track product lookup (only once per session per serial number)
+  useEffect(() => {
+    if (product && serialNumber && trackedRef.current !== serialNumber) {
+      trackedRef.current = serialNumber;
+      trackProductLookup(serialNumber, product.sku, product.brand, locale);
+    }
+  }, [product, serialNumber, locale]);
 
   useEffect(() => {
     if (product) {
@@ -185,7 +195,7 @@ export default function ProductPage() {
 
   return (
     <div className="min-h-screen">
-      <ProductDetail product={product} />
+      <ProductDetail product={product} serialNumber={serialNumber || ''} />
     </div>
   );
 }
