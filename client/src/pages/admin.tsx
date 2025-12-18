@@ -8,7 +8,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Download, Upload, Database, AlertCircle, CheckCircle2, Loader2, FileUp, PlusCircle, LogIn, LogOut, ShieldAlert, User, History, BarChart3, TrendingUp, FileDown, Shield } from 'lucide-react';
+import { Download, Upload, Database, AlertCircle, CheckCircle2, Loader2, FileUp, PlusCircle, LogIn, LogOut, ShieldAlert, User, History, BarChart3, TrendingUp, FileDown, Shield, FileText, Ruler, BookOpen, ClipboardList, Wrench } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 interface ImportResult {
@@ -59,6 +59,30 @@ const formatDuration = (ms: number): string => {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
   return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+};
+
+// Helper function to get icon for document type
+const getDocumentTypeIcon = (docType: string) => {
+  const type = docType.toLowerCase();
+  if (type.includes('installation') || type.includes('guide')) {
+    return <BookOpen className="h-4 w-4 text-blue-500" />;
+  }
+  if (type.includes('tech data') || type.includes('specification')) {
+    return <ClipboardList className="h-4 w-4 text-green-500" />;
+  }
+  if (type.includes('drawing') || type.includes('technical')) {
+    return <Ruler className="h-4 w-4 text-purple-500" />;
+  }
+  if (type.includes('manual') || type.includes('user')) {
+    return <BookOpen className="h-4 w-4 text-orange-500" />;
+  }
+  if (type.includes('care') || type.includes('maintenance')) {
+    return <Wrench className="h-4 w-4 text-amber-500" />;
+  }
+  if (type.includes('warranty')) {
+    return <Shield className="h-4 w-4 text-teal-500" />;
+  }
+  return <FileText className="h-4 w-4 text-muted-foreground" />;
 };
 
 export default function AdminPage() {
@@ -668,6 +692,7 @@ export default function AdminPage() {
                       <Card>
                         <CardHeader className="pb-3">
                           <CardTitle className="text-lg">Downloads by Document Type</CardTitle>
+                          <CardDescription>Breakdown of downloaded document types</CardDescription>
                         </CardHeader>
                         <CardContent>
                           <div className="space-y-2">
@@ -675,8 +700,11 @@ export default function AdminPage() {
                               .sort(([, a], [, b]) => b - a)
                               .map(([docType, count]) => (
                                 <div key={docType} className="flex items-center justify-between py-2 border-b border-border/50 last:border-0">
-                                  <span className="font-medium">{docType}</span>
-                                  <span className="text-muted-foreground">{count}</span>
+                                  <div className="flex items-center gap-2">
+                                    {getDocumentTypeIcon(docType)}
+                                    <span className="font-medium">{docType}</span>
+                                  </div>
+                                  <span className="text-muted-foreground tabular-nums">{count}</span>
                                 </div>
                               ))}
                           </div>
