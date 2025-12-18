@@ -1,0 +1,5 @@
+# Block all search engine crawlers
+# This app is only accessed via QR codes and should not be indexed
+
+User-agent: *
+Disallow: /
