@@ -122,6 +122,7 @@ export interface ProductData {
   name: string;
   fullName: string;
   sku: string;
+  salsifyId?: string | null;
   brand: string;
   brandInfo: BrandInfo | null;
   brandWebsiteUrl?: string | null;
@@ -217,6 +218,7 @@ async function transformProductData(
     name: attributes['Short Product Name'] || productRecord.productName,
     fullName: productRecord.productName,
     sku: productRecord.sku,
+    salsifyId: productRecord.salsifyId || null,
     brand,
     brandInfo,
     brandWebsiteUrl: attributes['Brand Website URL'] || null,

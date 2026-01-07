@@ -21,6 +21,7 @@ type TranslationKey =
   | "email"
   | "documents"
   | "warranty"
+  | "reviews"
   | "maintenanceAndCare"
   | "additionalInformation"
   | "productSpecifications"
@@ -76,6 +77,7 @@ export const translations: Translations = {
     email: "Email",
     documents: "Documents",
     warranty: "Warranty",
+    reviews: "Reviews",
     maintenanceAndCare: "Maintenance and Care",
     additionalInformation: "Additional Information",
     productSpecifications: "Product Specifications",
@@ -108,6 +110,7 @@ export const translations: Translations = {
     email: "Email",
     documents: "Documents",
     warranty: "Warranty",
+    reviews: "Reviews",
     maintenanceAndCare: "Maintenance and Care",
     additionalInformation: "Additional Information",
     productSpecifications: "Product Specifications",
@@ -140,6 +143,7 @@ export const translations: Translations = {
     email: "Courriel",
     documents: "Documents",
     warranty: "Garantie",
+    reviews: "Avis",
     maintenanceAndCare: "Entretien",
     additionalInformation: "Informations supplémentaires",
     productSpecifications: "Spécifications du produit",

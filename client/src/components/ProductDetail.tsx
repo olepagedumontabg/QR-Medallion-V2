@@ -1,4 +1,4 @@
-import { Phone, Mail, Tag, Shield, FileText, Wrench, Info, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Phone, Mail, Tag, Shield, FileText, Wrench, Info, ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { useState } from 'react';
 import {
   Accordion,
@@ -13,6 +13,7 @@ import { LocaleSelector } from './LocaleSelector';
 import { useTranslation, useLocale } from '@/hooks/use-locale';
 import { DOCUMENT_TYPE_TRANSLATIONS } from '@/lib/translations';
 import { trackDocumentDownload, trackWarrantyClick } from '@/lib/analytics';
+import { BazaarVoiceLoader, BazaarVoiceRatingSummary, BazaarVoiceReviews } from './BazaarVoice';
 
 type WarrantyFormField = 'name' | 'sku' | 'brand' | 'description';
 
@@ -40,6 +41,7 @@ interface ProductData {
   name: string;
   fullName: string;
   sku: string;
+  salsifyId?: string | null;
   brand: string;
   brandInfo: BrandInfo | null;
   brandWebsiteUrl?: string | null;
@@ -166,6 +168,7 @@ export default function ProductDetail({ product, serialNumber }: ProductDetailPr
 
   return (
     <div className="flex flex-col min-h-screen md:h-screen bg-background w-full md:overflow-hidden">
+      <BazaarVoiceLoader />
 
       {/* Header */}
       <div 
@@ -331,6 +334,10 @@ export default function ProductDetail({ product, serialNumber }: ProductDetailPr
             <h1 className="text-2xl md:text-3xl lg:text-4xl font-semibold leading-tight text-foreground" data-testid="text-product-name">
               {product.fullName}
             </h1>
+
+            {product.salsifyId && (
+              <BazaarVoiceRatingSummary productId={product.salsifyId} />
+            )}
 
             {/* Product Details Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2 sm:gap-y-6 gap-x-4 text-sm border-y border-border py-6 bg-muted/5 rounded-sm">
@@ -526,6 +533,22 @@ export default function ProductDetail({ product, serialNumber }: ProductDetailPr
                       >
                         {t("viewProductOnWebsite")}
                       </a>
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              )}
+
+              {product.salsifyId && (
+                <AccordionItem value="reviews" data-testid="accordion-reviews" className="border-border">
+                  <AccordionTrigger className="hover:no-underline py-4 text-lg">
+                    <div className="flex items-center gap-3">
+                      <Star className="h-5 w-5 text-muted-foreground" />
+                      <span>{t("reviews")}</span>
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <div className="pt-2 pb-4">
+                      <BazaarVoiceReviews productId={product.salsifyId} />
                     </div>
                   </AccordionContent>
                 </AccordionItem>
