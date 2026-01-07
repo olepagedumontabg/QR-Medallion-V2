@@ -425,8 +425,10 @@ export async function getProductDetails(
     return null;
   }
 
-  // Use localized product if available, otherwise use base product
-  const productToUse = localizedProduct || product;
+  // Merge localized product data with base product, ensuring salsifyId is always from base product
+  const productToUse = localizedProduct 
+    ? { ...localizedProduct, salsifyId: product.salsifyId }
+    : product;
 
   return await transformProductData(productToUse as any, assets, documents, brand);
 }
