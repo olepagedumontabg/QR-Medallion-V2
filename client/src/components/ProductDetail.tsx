@@ -168,7 +168,7 @@ export default function ProductDetail({ product, serialNumber }: ProductDetailPr
 
   return (
     <div className="flex flex-col min-h-screen md:h-screen bg-background w-full md:overflow-hidden">
-      <BazaarVoiceLoader />
+      {product.brand === 'Maax' && <BazaarVoiceLoader />}
 
       {/* Header */}
       <div 
