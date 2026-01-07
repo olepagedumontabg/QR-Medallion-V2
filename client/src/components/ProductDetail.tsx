@@ -335,7 +335,7 @@ export default function ProductDetail({ product, serialNumber }: ProductDetailPr
               {product.fullName}
             </h1>
 
-            {product.salsifyId && (
+            {product.salsifyId && product.brand === 'Maax' && (
               <BazaarVoiceRatingSummary productId={product.salsifyId} />
             )}
 
@@ -538,7 +538,7 @@ export default function ProductDetail({ product, serialNumber }: ProductDetailPr
                 </AccordionItem>
               )}
 
-              {product.salsifyId && (
+              {product.salsifyId && product.brand === 'Maax' && (
                 <AccordionItem value="reviews" data-testid="accordion-reviews" className="border-border">
                   <AccordionTrigger className="hover:no-underline py-4 text-lg">
                     <div className="flex items-center gap-3">
