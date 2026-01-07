@@ -35,6 +35,7 @@ The database schema is designed around a composite primary key architecture (SKU
 - **Document Download System**: Uses Cloudinary with `fl_attachment` for direct, branded document downloads, preserving original filenames.
 - **Field Formatting System**: Automates cleanup and intelligent formatting (e.g., inch-to-fraction conversion) for product specification fields.
 - **Admin Authentication**: Auth0 integration for `/admin` route protection, including role-based access control requiring the "QR Medallion Admin" role.
+- **BazaarVoice Reviews Integration**: Product reviews and ratings for Maax brand products only. Uses the modern bv.js data attribute approach with locale-aware script loading (en-US/en-CA → en_US, fr-CA → fr_CA). Components include BazaarVoiceLoader (script management), BazaarVoiceRatingSummary, and BazaarVoiceReviews. Cross-origin script errors are suppressed via an inline handler in index.html to prevent Vite's error overlay from triggering.
 
 ## External Dependencies
 
@@ -45,6 +46,7 @@ The database schema is designed around a composite primary key architecture (SKU
 - **FTP server integration**: Via `basic-ftp` package for CSV import functionality.
 - **Cloudinary CDN**: For hosting product images and managing document downloads.
 - **Auth0**: For administrative user authentication and role-based access control.
+- **BazaarVoice**: For product reviews and ratings (Maax brand only). Uses bv.js script from `apps.bazaarvoice.com/deployments/americanbathgroup/maax/production/{locale}/bv.js`.
 
 ### UI Component Dependencies
 - **Radix UI**: Provides accessible, unstyled component primitives.

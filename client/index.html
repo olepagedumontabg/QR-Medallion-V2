@@ -24,6 +24,29 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Suppress errors from third-party scripts like BazaarVoice
+      // Cross-origin scripts don't provide filename due to CORS, so we check for that
+      window.addEventListener('error', function(event) {
+        var source = event.filename || '';
+        var message = event.message || '';
+        // Suppress BazaarVoice errors (direct match or cross-origin with no source)
+        if (source.indexOf('bazaarvoice.com') !== -1 || source.indexOf('bv.js') !== -1) {
+          console.warn('BazaarVoice error suppressed:', message);
+          event.stopImmediatePropagation();
+          event.preventDefault();
+          return;
+        }
+        // Suppress cross-origin script errors (no filename means CORS blocked details)
+        // These are typically from third-party scripts
+        if (!source && message === 'Script error.') {
+          console.warn('Cross-origin script error suppressed');
+          event.stopImmediatePropagation();
+          event.preventDefault();
+          return;
+        }
+      }, true);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
