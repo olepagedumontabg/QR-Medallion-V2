@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { LocaleProvider } from "@/hooks/use-locale";
+import { PartsCartProvider } from "@/hooks/use-parts-cart";
 import SerialLookup from "@/components/SerialLookup";
 import AdminPage from "@/pages/admin";
 import ProductPage from "@/pages/product";
@@ -35,8 +36,10 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <LocaleProvider>
-          <Toaster />
-          <Router />
+          <PartsCartProvider>
+            <Toaster />
+            <Router />
+          </PartsCartProvider>
         </LocaleProvider>
       </TooltipProvider>
     </QueryClientProvider>

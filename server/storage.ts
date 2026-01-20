@@ -17,6 +17,9 @@ import {
   type InsertWebhookLog,
   type AnalyticsEvent,
   type InsertAnalyticsEvent,
+  type PartsList,
+  type Part,
+  type PartsDiagramPage,
   serialMappings,
   apiCache,
   products,
@@ -26,6 +29,9 @@ import {
   productDocumentsLocalized,
   webhookLogs,
   analyticsEvents,
+  partsLists,
+  parts,
+  partsDiagramPages,
   LOCALE_FALLBACK_CHAIN,
   DEFAULT_LOCALE,
   type SupportedLocale,
@@ -93,6 +99,11 @@ export interface IStorage {
     downloadsByType: Record<string, number>;
     dailyStats: Array<{ date: string; lookups: number; downloads: number; warrantyClicks: number }>;
   }>;
+  
+  // Parts list operations
+  getPartsListBySku(sku: string): Promise<PartsList | undefined>;
+  getPartsByPartsListId(partsListId: number): Promise<Part[]>;
+  getDiagramPagesByPartsListId(partsListId: number): Promise<PartsDiagramPage[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -376,6 +387,21 @@ export class MemStorage implements IStorage {
       downloadsByType: {},
       dailyStats: [],
     };
+  }
+
+  async getPartsListBySku(_sku: string): Promise<PartsList | undefined> {
+    console.warn('MemStorage: getPartsListBySku not implemented');
+    return undefined;
+  }
+
+  async getPartsByPartsListId(_partsListId: number): Promise<Part[]> {
+    console.warn('MemStorage: getPartsByPartsListId not implemented');
+    return [];
+  }
+
+  async getDiagramPagesByPartsListId(_partsListId: number): Promise<PartsDiagramPage[]> {
+    console.warn('MemStorage: getDiagramPagesByPartsListId not implemented');
+    return [];
   }
 }
 
@@ -938,6 +964,31 @@ class DbStorage implements IStorage {
       downloadsByType,
       dailyStats,
     };
+  }
+
+  async getPartsListBySku(sku: string): Promise<PartsList | undefined> {
+    const result = await db
+      .select()
+      .from(partsLists)
+      .where(eq(partsLists.sku, sku))
+      .limit(1);
+    return result[0];
+  }
+
+  async getPartsByPartsListId(partsListId: number): Promise<Part[]> {
+    return await db
+      .select()
+      .from(parts)
+      .where(eq(parts.partsListId, partsListId))
+      .orderBy(parts.partNumber);
+  }
+
+  async getDiagramPagesByPartsListId(partsListId: number): Promise<PartsDiagramPage[]> {
+    return await db
+      .select()
+      .from(partsDiagramPages)
+      .where(eq(partsDiagramPages.partsListId, partsListId))
+      .orderBy(partsDiagramPages.pageNumber);
   }
 }
 

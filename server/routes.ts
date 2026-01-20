@@ -761,6 +761,75 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get parts list for a product by SKU
+  app.get("/api/parts-list/:sku", async (req, res) => {
+    try {
+      const { sku } = req.params;
+      const locale = (req.query.locale as string) || 'en-US';
+      
+      if (!sku || sku.trim() === '') {
+        return res.status(400).json({ error: "SKU is required" });
+      }
+
+      // Fetch parts list for this SKU
+      const partsList = await storage.getPartsListBySku(sku);
+      
+      if (!partsList) {
+        return res.status(404).json({ error: "No parts list found for this SKU" });
+      }
+
+      // Fetch all parts for this parts list
+      const parts = await storage.getPartsByPartsListId(partsList.id);
+      
+      // Fetch diagram pages for this parts list
+      const diagramPages = await storage.getDiagramPagesByPartsListId(partsList.id);
+
+      // Map locale to the correct name field
+      const localizedParts = parts.map(part => {
+        let name = part.nameEn; // Default to English
+        if (locale.startsWith('fr') && part.nameFr) {
+          name = part.nameFr;
+        } else if (locale.startsWith('es') && part.nameEs) {
+          name = part.nameEs;
+        }
+        
+        return {
+          id: part.id,
+          partNumber: part.partNumber,
+          name,
+          nameEn: part.nameEn,
+          nameFr: part.nameFr,
+          nameEs: part.nameEs,
+          defaultQuantity: part.defaultQuantity,
+          isOptional: part.isOptional === 1,
+          imageUrl: part.imageUrl,
+          diagramPage: part.diagramPage,
+          hotspot: part.hotspotX && part.hotspotY ? {
+            x: part.hotspotX,
+            y: part.hotspotY,
+            width: part.hotspotWidth || 5,
+            height: part.hotspotHeight || 5,
+          } : null,
+        };
+      });
+
+      res.json({
+        id: partsList.id,
+        sku: partsList.sku,
+        brand: partsList.brand,
+        name: partsList.name,
+        diagramPages: diagramPages.map(page => ({
+          pageNumber: page.pageNumber,
+          imageUrl: page.imageUrl,
+        })),
+        parts: localizedParts,
+      });
+    } catch (error) {
+      console.error("Error fetching parts list:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

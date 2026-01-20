@@ -14,6 +14,7 @@ import { useTranslation, useLocale } from '@/hooks/use-locale';
 import { DOCUMENT_TYPE_TRANSLATIONS } from '@/lib/translations';
 import { trackDocumentDownload, trackWarrantyClick } from '@/lib/analytics';
 import { BazaarVoiceLoader, BazaarVoiceRatingSummary, BazaarVoiceReviews } from './BazaarVoice';
+import { PartsListSection } from './PartsListSection';
 
 type WarrantyFormField = 'name' | 'sku' | 'brand' | 'description';
 
@@ -553,6 +554,9 @@ export default function ProductDetail({ product, serialNumber }: ProductDetailPr
                   </AccordionContent>
                 </AccordionItem>
               )}
+
+              {/* Parts List Section - only shows if SKU has a parts list */}
+              <PartsListSection sku={product.sku} />
             </Accordion>
           </div>
         </div>
