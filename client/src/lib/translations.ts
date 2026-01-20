@@ -57,7 +57,12 @@ type TranslationKey =
   | "addToCart"
   | "clearCart"
   | "includedParts"
-  | "optionalParts";
+  | "optionalParts"
+  | "explodedDiagram"
+  | "partsDiagram"
+  | "noDiagramAvailable"
+  | "defaultQty"
+  | "page";
 
 // Document type translations for the Documents section
 export const DOCUMENT_TYPE_TRANSLATIONS: Record<string, Record<SupportedLocale, string>> = {
@@ -126,6 +131,11 @@ export const translations: Translations = {
     clearCart: "Clear Cart",
     includedParts: "Included Parts",
     optionalParts: "Optional Parts (Sold Separately)",
+    explodedDiagram: "Exploded Diagram",
+    partsDiagram: "Parts Diagram",
+    noDiagramAvailable: "No diagram available for this product",
+    defaultQty: "Default quantity",
+    page: "Page",
   },
   "en-CA": {
     sku: "SKU",
@@ -171,6 +181,11 @@ export const translations: Translations = {
     clearCart: "Clear Cart",
     includedParts: "Included Parts",
     optionalParts: "Optional Parts (Sold Separately)",
+    explodedDiagram: "Exploded Diagram",
+    partsDiagram: "Parts Diagram",
+    noDiagramAvailable: "No diagram available for this product",
+    defaultQty: "Default quantity",
+    page: "Page",
   },
   "fr-CA": {
     sku: "SKU",
@@ -216,6 +231,11 @@ export const translations: Translations = {
     clearCart: "Vider le panier",
     includedParts: "Pièces incluses",
     optionalParts: "Pièces optionnelles (vendues séparément)",
+    explodedDiagram: "Schéma éclaté",
+    partsDiagram: "Schéma des pièces",
+    noDiagramAvailable: "Aucun schéma disponible pour ce produit",
+    defaultQty: "Quantité par défaut",
+    page: "Page",
   },
 };
 
