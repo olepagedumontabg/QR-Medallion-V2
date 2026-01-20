@@ -118,46 +118,6 @@ export const analyticsEvents = pgTable("analytics_events", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-// Parts lists - links a parts list to a product SKU
-export const partsLists = pgTable("parts_lists", {
-  id: serial("id").primaryKey(),
-  sku: varchar("sku", { length: 255 }).notNull(),
-  brand: varchar("brand", { length: 255 }).notNull(),
-  name: text("name").notNull(), // e.g., "Louvart Parts List"
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-}, (table) => [
-  unique("unique_parts_list_per_product").on(table.sku, table.brand),
-]);
-
-// Parts diagram pages - images of the exploded diagram for a parts list
-export const partsDiagramPages = pgTable("parts_diagram_pages", {
-  id: serial("id").primaryKey(),
-  partsListId: integer("parts_list_id").notNull(),
-  pageNumber: integer("page_number").notNull(),
-  imageUrl: text("image_url").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
-
-// Individual parts within a parts list
-export const parts = pgTable("parts", {
-  id: serial("id").primaryKey(),
-  partsListId: integer("parts_list_id").notNull(),
-  partNumber: integer("part_number").notNull(), // The numbered reference (1-23)
-  nameEn: text("name_en").notNull(),
-  nameFr: text("name_fr"),
-  nameEs: text("name_es"),
-  defaultQuantity: integer("default_quantity").notNull().default(1),
-  isOptional: integer("is_optional").notNull().default(0), // 1 = optional (sold separately)
-  imageUrl: text("image_url"), // Individual part image
-  diagramPage: integer("diagram_page"), // Which page this part appears on
-  hotspotX: integer("hotspot_x"), // X coordinate for clickable hotspot (percentage)
-  hotspotY: integer("hotspot_y"), // Y coordinate for clickable hotspot (percentage)
-  hotspotWidth: integer("hotspot_width"), // Width of hotspot area (percentage)
-  hotspotHeight: integer("hotspot_height"), // Height of hotspot area (percentage)
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
-
 // Webhook logs for tracking Salsify import status
 export const webhookLogs = pgTable("webhook_logs", {
   id: serial("id").primaryKey(),
@@ -219,22 +179,6 @@ export const insertAnalyticsEventSchema = createInsertSchema(analyticsEvents).om
   createdAt: true,
 });
 
-export const insertPartsListSchema = createInsertSchema(partsLists).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
-export const insertPartsDiagramPageSchema = createInsertSchema(partsDiagramPages).omit({
-  id: true,
-  createdAt: true,
-});
-
-export const insertPartSchema = createInsertSchema(parts).omit({
-  id: true,
-  createdAt: true,
-});
-
 export type SerialMapping = typeof serialMappings.$inferSelect;
 export type InsertSerialMapping = z.infer<typeof insertSerialMappingSchema>;
 export type ApiCache = typeof apiCache.$inferSelect;
@@ -253,9 +197,3 @@ export type WebhookLog = typeof webhookLogs.$inferSelect;
 export type InsertWebhookLog = z.infer<typeof insertWebhookLogSchema>;
 export type AnalyticsEvent = typeof analyticsEvents.$inferSelect;
 export type InsertAnalyticsEvent = z.infer<typeof insertAnalyticsEventSchema>;
-export type PartsList = typeof partsLists.$inferSelect;
-export type InsertPartsList = z.infer<typeof insertPartsListSchema>;
-export type PartsDiagramPage = typeof partsDiagramPages.$inferSelect;
-export type InsertPartsDiagramPage = z.infer<typeof insertPartsDiagramPageSchema>;
-export type Part = typeof parts.$inferSelect;
-export type InsertPart = z.infer<typeof insertPartSchema>;

@@ -45,24 +45,7 @@ type TranslationKey =
   | "nextImage"
   | "productView"
   | "changeLanguage"
-  | "imageOfCount"
-  | "replacementParts"
-  | "viewCart"
-  | "partsCart"
-  | "cartEmpty"
-  | "itemsInCart"
-  | "noItemsInCart"
-  | "optional"
-  | "qty"
-  | "addToCart"
-  | "clearCart"
-  | "includedParts"
-  | "optionalParts"
-  | "explodedDiagram"
-  | "partsDiagram"
-  | "noDiagramAvailable"
-  | "defaultQty"
-  | "page";
+  | "imageOfCount";
 
 // Document type translations for the Documents section
 export const DOCUMENT_TYPE_TRANSLATIONS: Record<string, Record<SupportedLocale, string>> = {
@@ -119,23 +102,6 @@ export const translations: Translations = {
     productView: "Product view",
     changeLanguage: "Change language",
     imageOfCount: "of",
-    replacementParts: "Replacement Parts",
-    viewCart: "View Cart",
-    partsCart: "Parts Cart",
-    cartEmpty: "Your cart is empty",
-    itemsInCart: "items in cart",
-    noItemsInCart: "No items in your cart yet",
-    optional: "Optional",
-    qty: "Qty",
-    addToCart: "Add to Cart",
-    clearCart: "Clear Cart",
-    includedParts: "Included Parts",
-    optionalParts: "Optional Parts (Sold Separately)",
-    explodedDiagram: "Exploded Diagram",
-    partsDiagram: "Parts Diagram",
-    noDiagramAvailable: "No diagram available for this product",
-    defaultQty: "Default quantity",
-    page: "Page",
   },
   "en-CA": {
     sku: "SKU",
@@ -169,23 +135,6 @@ export const translations: Translations = {
     productView: "Product view",
     changeLanguage: "Change language",
     imageOfCount: "of",
-    replacementParts: "Replacement Parts",
-    viewCart: "View Cart",
-    partsCart: "Parts Cart",
-    cartEmpty: "Your cart is empty",
-    itemsInCart: "items in cart",
-    noItemsInCart: "No items in your cart yet",
-    optional: "Optional",
-    qty: "Qty",
-    addToCart: "Add to Cart",
-    clearCart: "Clear Cart",
-    includedParts: "Included Parts",
-    optionalParts: "Optional Parts (Sold Separately)",
-    explodedDiagram: "Exploded Diagram",
-    partsDiagram: "Parts Diagram",
-    noDiagramAvailable: "No diagram available for this product",
-    defaultQty: "Default quantity",
-    page: "Page",
   },
   "fr-CA": {
     sku: "SKU",
@@ -219,23 +168,6 @@ export const translations: Translations = {
     productView: "Vue du produit",
     changeLanguage: "Changer de langue",
     imageOfCount: "de",
-    replacementParts: "Pièces de rechange",
-    viewCart: "Voir le panier",
-    partsCart: "Panier de pièces",
-    cartEmpty: "Votre panier est vide",
-    itemsInCart: "articles dans le panier",
-    noItemsInCart: "Aucun article dans votre panier",
-    optional: "Optionnel",
-    qty: "Qté",
-    addToCart: "Ajouter au panier",
-    clearCart: "Vider le panier",
-    includedParts: "Pièces incluses",
-    optionalParts: "Pièces optionnelles (vendues séparément)",
-    explodedDiagram: "Schéma éclaté",
-    partsDiagram: "Schéma des pièces",
-    noDiagramAvailable: "Aucun schéma disponible pour ce produit",
-    defaultQty: "Quantité par défaut",
-    page: "Page",
   },
 };
 
