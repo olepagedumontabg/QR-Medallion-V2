@@ -89,12 +89,30 @@ export function BazaarVoiceLoader() {
   return null;
 }
 
+function triggerBazaarVoiceRender() {
+  try {
+    if (window.$BV && typeof window.$BV === 'object') {
+      const bv = window.$BV as { ui?: (module: string, action: string) => void };
+      if (bv.ui) {
+        bv.ui('rr', 'show_reviews');
+      }
+    }
+  } catch (e) {
+    // Ignore BV render errors
+  }
+}
+
 interface RatingSummaryProps {
   productId: string | null | undefined;
 }
 
 export function BazaarVoiceRatingSummary({ productId }: RatingSummaryProps) {
   const { locale } = useLocale();
+  
+  useEffect(() => {
+    const timer = setTimeout(triggerBazaarVoiceRender, 200);
+    return () => clearTimeout(timer);
+  }, [productId, locale]);
   
   if (!productId) return null;
   
@@ -114,6 +132,11 @@ interface ReviewsProps {
 
 export function BazaarVoiceReviews({ productId }: ReviewsProps) {
   const { locale } = useLocale();
+  
+  useEffect(() => {
+    const timer = setTimeout(triggerBazaarVoiceRender, 200);
+    return () => clearTimeout(timer);
+  }, [productId, locale]);
   
   if (!productId) return null;
   
