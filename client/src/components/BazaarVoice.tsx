@@ -50,7 +50,8 @@ export function BazaarVoiceLoader() {
       }
       try {
         existingScript.remove();
-        clearBazaarVoiceState();
+        // Don't clear BV state - let the new script overwrite naturally
+        // Clearing causes "Cannot read properties of undefined" errors
       } catch (e) {
         // Ignore cleanup errors
       }
@@ -75,15 +76,8 @@ export function BazaarVoiceLoader() {
       if (timeoutId) {
         clearTimeout(timeoutId);
       }
-      try {
-        const scriptToRemove = document.getElementById(scriptId);
-        if (scriptToRemove) {
-          scriptToRemove.remove();
-        }
-        clearBazaarVoiceState();
-      } catch (e) {
-        // Ignore cleanup errors
-      }
+      // Don't remove script on cleanup - let next locale load handle it
+      // This prevents timing issues between old/new script
     };
   }, [locale]);
   
