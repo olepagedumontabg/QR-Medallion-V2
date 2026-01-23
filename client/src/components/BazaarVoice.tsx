@@ -62,12 +62,7 @@ export function BazaarVoiceLoader() {
         script.id = scriptId;
         script.src = scriptUrl;
         script.async = true;
-        script.onload = () => {
-          // Give BV time to initialize after script loads, then trigger render
-          setTimeout(() => {
-            triggerBazaarVoiceRender();
-          }, 100);
-        };
+        // bv.js automatically scans for data-bv-show containers on load
         document.head.appendChild(script);
       } catch (e) {
         // Ignore script loading errors
@@ -95,30 +90,12 @@ export function BazaarVoiceLoader() {
   return null;
 }
 
-function triggerBazaarVoiceRender() {
-  try {
-    if (window.$BV && typeof window.$BV === 'object') {
-      const bv = window.$BV as { ui?: (module: string, action: string) => void };
-      if (bv.ui) {
-        bv.ui('rr', 'show_reviews');
-      }
-    }
-  } catch (e) {
-    // Ignore BV render errors
-  }
-}
-
 interface RatingSummaryProps {
   productId: string | null | undefined;
 }
 
 export function BazaarVoiceRatingSummary({ productId }: RatingSummaryProps) {
   const { locale } = useLocale();
-  
-  useEffect(() => {
-    const timer = setTimeout(triggerBazaarVoiceRender, 200);
-    return () => clearTimeout(timer);
-  }, [productId, locale]);
   
   if (!productId) return null;
   
@@ -138,11 +115,6 @@ interface ReviewsProps {
 
 export function BazaarVoiceReviews({ productId }: ReviewsProps) {
   const { locale } = useLocale();
-  
-  useEffect(() => {
-    const timer = setTimeout(triggerBazaarVoiceRender, 200);
-    return () => clearTimeout(timer);
-  }, [productId, locale]);
   
   if (!productId) return null;
   
