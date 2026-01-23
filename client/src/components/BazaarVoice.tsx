@@ -62,6 +62,12 @@ export function BazaarVoiceLoader() {
         script.id = scriptId;
         script.src = scriptUrl;
         script.async = true;
+        script.onload = () => {
+          // Give BV time to initialize after script loads, then trigger render
+          setTimeout(() => {
+            triggerBazaarVoiceRender();
+          }, 100);
+        };
         document.head.appendChild(script);
       } catch (e) {
         // Ignore script loading errors
