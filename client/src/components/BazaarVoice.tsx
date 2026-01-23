@@ -24,11 +24,24 @@ declare global {
 
 function clearBazaarVoiceState() {
   try {
-    window.BV = undefined;
-    window.bvCallback = undefined;
-    window.$BV = undefined;
+    // Use delete to properly remove the properties
+    const w = window as unknown as Record<string, unknown>;
+    if ('BV' in window) delete w.BV;
+    if ('bvCallback' in window) delete w.bvCallback;
+    if ('$BV' in window) delete w.$BV;
   } catch (e) {
     // Ignore errors when clearing BV state
+  }
+}
+
+function triggerBVRescan() {
+  try {
+    const bv = window.BV as { pixel?: { trackPageView?: () => void } } | undefined;
+    if (bv?.pixel?.trackPageView) {
+      bv.pixel.trackPageView();
+    }
+  } catch (e) {
+    // Ignore BV rescan errors
   }
 }
 
@@ -46,12 +59,13 @@ export function BazaarVoiceLoader() {
     if (existingScript) {
       const currentSrc = existingScript.getAttribute('src');
       if (currentSrc === scriptUrl) {
+        // Same locale, trigger rescan in case containers changed
+        setTimeout(triggerBVRescan, 100);
         return;
       }
       try {
         existingScript.remove();
-        // Don't clear BV state - let the new script overwrite naturally
-        // Clearing causes "Cannot read properties of undefined" errors
+        clearBazaarVoiceState();
       } catch (e) {
         // Ignore cleanup errors
       }
@@ -63,7 +77,10 @@ export function BazaarVoiceLoader() {
         script.id = scriptId;
         script.src = scriptUrl;
         script.async = true;
-        // bv.js automatically scans for data-bv-show containers on load
+        script.onload = () => {
+          // After script loads, trigger page view to rescan containers
+          setTimeout(triggerBVRescan, 200);
+        };
         document.head.appendChild(script);
       } catch (e) {
         // Ignore script loading errors
@@ -76,8 +93,6 @@ export function BazaarVoiceLoader() {
       if (timeoutId) {
         clearTimeout(timeoutId);
       }
-      // Don't remove script on cleanup - let next locale load handle it
-      // This prevents timing issues between old/new script
     };
   }, [locale]);
   
