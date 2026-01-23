@@ -168,6 +168,8 @@ export default function ProductDetail({ product, serialNumber }: ProductDetailPr
 
   return (
     <div className="flex flex-col min-h-screen md:h-screen bg-background w-full md:overflow-hidden">
+      {product.brand === 'Maax' && <BazaarVoiceLoader />}
+
       {/* Header */}
       <div 
         // Outer Container: Handles Background Color, Z-Index, and Relative positioning for the Logo
@@ -555,7 +557,6 @@ export default function ProductDetail({ product, serialNumber }: ProductDetailPr
           </div>
         </div>
       </div>
-      {product.brand === 'Maax' && <BazaarVoiceLoader />}
     </div>
   );
 }
