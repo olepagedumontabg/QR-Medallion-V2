@@ -23,18 +23,13 @@ declare global {
 }
 
 function clearBazaarVoiceState() {
-  delete window.BV;
-  delete window.bvCallback;
-  delete window.$BV;
-  
-  const bvContainers = document.querySelectorAll('[data-bv-show]');
-  bvContainers.forEach((container) => {
-    container.removeAttribute('data-bv-ready');
-    const bvContent = container.querySelector('.bv_main_container');
-    if (bvContent) {
-      bvContent.remove();
-    }
-  });
+  try {
+    window.BV = undefined;
+    window.bvCallback = undefined;
+    window.$BV = undefined;
+  } catch (e) {
+    // Ignore errors when clearing BV state
+  }
 }
 
 export function BazaarVoiceLoader() {
@@ -45,32 +40,49 @@ export function BazaarVoiceLoader() {
     const scriptUrl = `${BAZAARVOICE_BASE_URL}/${bvLocale}/bv.js`;
     const scriptId = 'bazaarvoice-script';
     
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    
     const existingScript = document.getElementById(scriptId);
     if (existingScript) {
       const currentSrc = existingScript.getAttribute('src');
       if (currentSrc === scriptUrl) {
         return;
       }
-      existingScript.remove();
-      clearBazaarVoiceState();
+      try {
+        existingScript.remove();
+        clearBazaarVoiceState();
+      } catch (e) {
+        // Ignore cleanup errors
+      }
     }
     
     const loadScript = () => {
-      const script = document.createElement('script');
-      script.id = scriptId;
-      script.src = scriptUrl;
-      script.async = true;
-      document.head.appendChild(script);
+      try {
+        const script = document.createElement('script');
+        script.id = scriptId;
+        script.src = scriptUrl;
+        script.async = true;
+        document.head.appendChild(script);
+      } catch (e) {
+        // Ignore script loading errors
+      }
     };
     
-    setTimeout(loadScript, 100);
+    timeoutId = setTimeout(loadScript, 150);
     
     return () => {
-      const scriptToRemove = document.getElementById(scriptId);
-      if (scriptToRemove) {
-        scriptToRemove.remove();
+      if (timeoutId) {
+        clearTimeout(timeoutId);
       }
-      clearBazaarVoiceState();
+      try {
+        const scriptToRemove = document.getElementById(scriptId);
+        if (scriptToRemove) {
+          scriptToRemove.remove();
+        }
+        clearBazaarVoiceState();
+      } catch (e) {
+        // Ignore cleanup errors
+      }
     };
   }, [locale]);
   
