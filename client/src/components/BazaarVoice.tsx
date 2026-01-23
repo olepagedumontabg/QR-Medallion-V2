@@ -14,6 +14,29 @@ function getBazaarVoiceLocale(locale: string): string {
   }
 }
 
+declare global {
+  interface Window {
+    BV?: unknown;
+    bvCallback?: unknown;
+    $BV?: unknown;
+  }
+}
+
+function clearBazaarVoiceState() {
+  delete window.BV;
+  delete window.bvCallback;
+  delete window.$BV;
+  
+  const bvContainers = document.querySelectorAll('[data-bv-show]');
+  bvContainers.forEach((container) => {
+    container.removeAttribute('data-bv-ready');
+    const bvContent = container.querySelector('.bv_main_container');
+    if (bvContent) {
+      bvContent.remove();
+    }
+  });
+}
+
 export function BazaarVoiceLoader() {
   const { locale } = useLocale();
   
@@ -29,19 +52,25 @@ export function BazaarVoiceLoader() {
         return;
       }
       existingScript.remove();
+      clearBazaarVoiceState();
     }
     
-    const script = document.createElement('script');
-    script.id = scriptId;
-    script.src = scriptUrl;
-    script.async = true;
-    document.head.appendChild(script);
+    const loadScript = () => {
+      const script = document.createElement('script');
+      script.id = scriptId;
+      script.src = scriptUrl;
+      script.async = true;
+      document.head.appendChild(script);
+    };
+    
+    setTimeout(loadScript, 100);
     
     return () => {
       const scriptToRemove = document.getElementById(scriptId);
       if (scriptToRemove) {
         scriptToRemove.remove();
       }
+      clearBazaarVoiceState();
     };
   }, [locale]);
   
@@ -53,10 +82,13 @@ interface RatingSummaryProps {
 }
 
 export function BazaarVoiceRatingSummary({ productId }: RatingSummaryProps) {
+  const { locale } = useLocale();
+  
   if (!productId) return null;
   
   return (
     <div 
+      key={`bv-rating-${productId}-${locale}`}
       data-bv-show="rating_summary" 
       data-bv-product-id={productId}
       data-testid="bv-rating-summary"
@@ -69,10 +101,13 @@ interface ReviewsProps {
 }
 
 export function BazaarVoiceReviews({ productId }: ReviewsProps) {
+  const { locale } = useLocale();
+  
   if (!productId) return null;
   
   return (
     <div 
+      key={`bv-reviews-${productId}-${locale}`}
       data-bv-show="reviews" 
       data-bv-product-id={productId}
       data-testid="bv-reviews"
