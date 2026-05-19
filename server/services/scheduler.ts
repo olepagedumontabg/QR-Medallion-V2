@@ -16,7 +16,7 @@ export function startScheduledTasks(): void {
     console.log('='.repeat(60));
     
     try {
-      const result = await importMultipleFilesFromFtp();
+      const result = await importMultipleFilesFromFtp('scheduled');
       
       if (result.success) {
         console.log(`[Scheduled Import] SUCCESS: Imported ${result.totalRecordsImported} records from ${result.fileResults.filter(f => f.result.success).length} file(s)`);

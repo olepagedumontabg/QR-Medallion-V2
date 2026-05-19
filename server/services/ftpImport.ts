@@ -448,7 +448,10 @@ export function getFtpFilesFromEnv(): { path: string; filenames: string[] } | nu
  * Import multiple CSV files from FTP server using environment secrets
  * Reads configuration from: FTP_HOST, FTP_USER, FTP_PASSWORD, FTP_PATH, FTP_FILENAMES
  */
-export async function importMultipleFilesFromFtp(): Promise<MultiFileImportResult> {
+export async function importMultipleFilesFromFtp(
+  trigger: 'manual' | 'scheduled' = 'manual'
+): Promise<MultiFileImportResult> {
+  const startedAt = Date.now();
   const result: MultiFileImportResult = {
     success: false,
     totalRecordsProcessed: 0,
@@ -457,11 +460,25 @@ export async function importMultipleFilesFromFtp(): Promise<MultiFileImportResul
     errors: [],
     timestamp: new Date(),
   };
+
+  // Create an initial webhook log entry so the run shows up even if it crashes
+  let logId: number | null = null;
+  try {
+    const initial = await storage.createWebhookLog({
+      source: 'ftp',
+      status: 'importing',
+      payloadType: trigger,
+    });
+    logId = initial.id;
+  } catch (err) {
+    console.error('Failed to create FTP webhook log entry:', err);
+  }
   
   // Get FTP configuration from environment
   const config = getFtpConfigFromEnv();
   if (!config) {
     result.errors.push('FTP configuration missing. Please set FTP_HOST, FTP_USER, and FTP_PASSWORD secrets.');
+    await finalizeFtpLog(logId, result, startedAt, null);
     return result;
   }
   
@@ -469,6 +486,7 @@ export async function importMultipleFilesFromFtp(): Promise<MultiFileImportResul
   const files = getFtpFilesFromEnv();
   if (!files) {
     result.errors.push('FTP file configuration missing. Please set FTP_PATH and FTP_FILENAMES secrets.');
+    await finalizeFtpLog(logId, result, startedAt, null);
     return result;
   }
   
@@ -554,5 +572,61 @@ export async function importMultipleFilesFromFtp(): Promise<MultiFileImportResul
     client.close();
   }
   
+  await finalizeFtpLog(logId, result, startedAt, files);
   return result;
+}
+
+/**
+ * Update the FTP webhook log entry with final results
+ */
+async function finalizeFtpLog(
+  logId: number | null,
+  result: MultiFileImportResult,
+  startedAt: number,
+  files: { path: string; filenames: string[] } | null,
+): Promise<void> {
+  if (logId === null) return;
+
+  const successfulFiles = result.fileResults.filter(fr => fr.result.success).length;
+  const failedFiles = result.fileResults.filter(fr => !fr.result.success).length;
+  const totalFiles = result.fileResults.length;
+
+  let status: string;
+  if (totalFiles === 0) {
+    status = 'failed';
+  } else if (failedFiles === 0) {
+    status = 'succeeded';
+  } else if (successfulFiles === 0) {
+    status = 'failed';
+  } else {
+    status = 'partial';
+  }
+
+  const allErrors = [
+    ...result.errors,
+    ...result.fileResults
+      .filter(fr => !fr.result.success)
+      .map(fr => `${fr.filename}: ${fr.result.errors.join('; ')}`),
+  ];
+
+  const filenameSummary = files
+    ? files.filenames.join(', ').slice(0, 255)
+    : null;
+  const downloadUrl = files ? `${files.path}` : null;
+
+  try {
+    await storage.updateWebhookLog(logId, {
+      status,
+      brand: filenameSummary,
+      downloadUrl,
+      productsCount: result.totalRecordsImported,
+      localizedProductsCount: result.totalRecordsProcessed,
+      assetsCount: successfulFiles,
+      documentsCount: failedFiles,
+      errorMessage: allErrors.length > 0 ? allErrors.join('\n').slice(0, 5000) : null,
+      durationMs: Date.now() - startedAt,
+    });
+  } catch (err) {
+    console.error('Failed to finalize FTP webhook log entry:', err);
+  }
 }

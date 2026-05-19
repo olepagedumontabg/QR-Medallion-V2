@@ -32,8 +32,11 @@ interface AuthStatus {
 
 interface WebhookLog {
   id: number;
+  source: string;
   locale: string | null;
   status: string;
+  brand: string | null;
+  payloadType: string | null;
   productsCount: number | null;
   localizedProductsCount: number | null;
   assetsCount: number | null;
@@ -1005,49 +1008,78 @@ export default function AdminPage() {
                   </Alert>
                 ) : (
                   <div className="space-y-4">
-                    {webhookLogs.map((log) => (
-                      <div key={log.id} className="border border-border rounded-lg p-4 space-y-2">
-                        <div className="flex items-start justify-between">
+                    {webhookLogs.map((log) => {
+                      const isFtp = log.source === 'ftp';
+                      const sourceLabel = isFtp ? 'FTP' : 'Salsify';
+                      const statusClass =
+                        log.status === 'succeeded'
+                          ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400'
+                          : log.status === 'partial'
+                            ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400'
+                            : log.status === 'importing'
+                              ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400'
+                              : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400';
+                      return (
+                      <div key={log.id} className="border border-border rounded-lg p-4 space-y-2" data-testid={`row-webhook-log-${log.id}`}>
+                        <div className="flex items-start justify-between gap-2">
                           <div className="flex-1">
-                            <div className="flex items-center gap-2">
-                              <p className="text-sm text-muted-foreground">
-                                {new Date(log.receivedAt).toLocaleString()}
-                              </p>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span
+                                className={`text-xs px-2 py-1 rounded font-medium ${
+                                  isFtp
+                                    ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400'
+                                    : 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400'
+                                }`}
+                                data-testid={`badge-source-${log.id}`}
+                              >
+                                {sourceLabel}
+                              </span>
+                              {log.payloadType && (
+                                <span className="text-xs bg-muted px-2 py-1 rounded">
+                                  {log.payloadType}
+                                </span>
+                              )}
                               {log.locale && (
                                 <span className="text-xs bg-muted px-2 py-1 rounded">
                                   {log.locale}
                                 </span>
                               )}
+                              <p className="text-sm text-muted-foreground">
+                                {new Date(log.receivedAt).toLocaleString()}
+                              </p>
                             </div>
+                            {isFtp && log.brand && (
+                              <p className="text-xs text-muted-foreground mt-1 break-all">
+                                Files: {log.brand}
+                              </p>
+                            )}
                             {log.durationMs && (
                               <p className="text-xs text-muted-foreground mt-1">
                                 Duration: {formatDuration(log.durationMs)}
                               </p>
                             )}
                           </div>
-                          <div className={`px-3 py-1 rounded-md text-sm font-medium whitespace-nowrap ml-4 ${
-                            log.status === 'succeeded' 
-                              ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' 
-                              : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'
-                          }`}>
+                          <div
+                            className={`px-3 py-1 rounded-md text-sm font-medium whitespace-nowrap ml-4 ${statusClass}`}
+                          >
                             {log.status}
                           </div>
                         </div>
                         <div className="grid grid-cols-4 gap-2 text-sm">
                           <div>
-                            <p className="text-muted-foreground">Products</p>
+                            <p className="text-muted-foreground">{isFtp ? 'Records Imported' : 'Products'}</p>
                             <p className="font-semibold">{log.productsCount || 0}</p>
                           </div>
                           <div>
-                            <p className="text-muted-foreground">Localized</p>
+                            <p className="text-muted-foreground">{isFtp ? 'Records Processed' : 'Localized'}</p>
                             <p className="font-semibold">{log.localizedProductsCount || 0}</p>
                           </div>
                           <div>
-                            <p className="text-muted-foreground">Assets</p>
+                            <p className="text-muted-foreground">{isFtp ? 'Files OK' : 'Assets'}</p>
                             <p className="font-semibold">{log.assetsCount || 0}</p>
                           </div>
                           <div>
-                            <p className="text-muted-foreground">Documents</p>
+                            <p className="text-muted-foreground">{isFtp ? 'Files Failed' : 'Documents'}</p>
                             <p className="font-semibold">{log.documentsCount || 0}</p>
                           </div>
                         </div>
@@ -1060,7 +1092,8 @@ export default function AdminPage() {
                           </Alert>
                         )}
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </TabsContent>

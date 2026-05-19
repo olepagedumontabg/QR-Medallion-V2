@@ -122,11 +122,12 @@ export const analyticsEvents = pgTable("analytics_events", {
 export const webhookLogs = pgTable("webhook_logs", {
   id: serial("id").primaryKey(),
   receivedAt: timestamp("received_at").defaultNow().notNull(),
-  status: varchar("status", { length: 50 }).notNull(), // received, downloading, parsing, importing, succeeded, failed
+  source: varchar("source", { length: 20 }).notNull().default("salsify"), // salsify, ftp
+  status: varchar("status", { length: 50 }).notNull(), // received, downloading, parsing, importing, succeeded, failed, partial
   locale: varchar("locale", { length: 10 }),
-  brand: varchar("brand", { length: 255 }),
+  brand: varchar("brand", { length: 255 }), // for ftp: comma-joined filenames
   downloadUrl: text("download_url"),
-  payloadType: varchar("payload_type", { length: 50 }), // notification, direct
+  payloadType: varchar("payload_type", { length: 50 }), // salsify: notification/direct; ftp: manual/scheduled
   sourceIp: varchar("source_ip", { length: 100 }),
   productsCount: integer("products_count"),
   localizedProductsCount: integer("localized_products_count"),
