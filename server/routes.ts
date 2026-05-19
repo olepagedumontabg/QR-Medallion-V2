@@ -272,28 +272,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...result.errors,
         ...result.fileResults.flatMap(fr => fr.result.errors),
       ];
-      
+
+      // Collect warnings (skipped malformed lines from successful files)
+      const totalSkipped = result.fileResults.reduce(
+        (sum, fr) => sum + (fr.result.skippedLines || 0),
+        0,
+      );
+      const allWarnings = result.fileResults.flatMap(fr => fr.result.warnings || []);
+
       // Determine appropriate response based on success/failure
       const successfulFiles = result.fileResults.filter(fr => fr.result.success).length;
       const failedFiles = result.fileResults.filter(fr => !fr.result.success).length;
-      
+
+      const skippedSuffix = totalSkipped > 0 ? ` (skipped ${totalSkipped} malformed row(s))` : '';
+
       const responseBody = {
         success: result.success,
         message: result.success 
-          ? `Successfully imported ${result.totalRecordsImported} serial mappings from ${successfulFiles} file(s)${failedFiles > 0 ? ` (${failedFiles} file(s) failed)` : ''}`
+          ? `Successfully imported ${result.totalRecordsImported} serial mappings from ${successfulFiles} file(s)${failedFiles > 0 ? ` (${failedFiles} file(s) failed)` : ''}${skippedSuffix}`
           : allErrors.length > 0 
             ? 'FTP import failed: ' + allErrors[0]
             : 'FTP import failed: No files were successfully imported',
         totalRecordsProcessed: result.totalRecordsProcessed,
         totalRecordsImported: result.totalRecordsImported,
+        totalSkippedLines: totalSkipped,
         fileResults: result.fileResults.map(fr => ({
           filename: fr.filename,
           success: fr.result.success,
           recordsProcessed: fr.result.recordsProcessed,
           recordsImported: fr.result.recordsImported,
+          skippedLines: fr.result.skippedLines || 0,
           errors: fr.result.errors,
+          warnings: fr.result.warnings || [],
         })),
         errors: allErrors,
+        warnings: allWarnings,
         timestamp: result.timestamp.toISOString(),
       };
       

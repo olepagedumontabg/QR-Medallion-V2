@@ -16,6 +16,8 @@ interface ImportResult {
   recordsProcessed: number;
   recordsImported: number;
   errors: string[];
+  warnings?: string[];
+  skippedLines?: number;
   timestamp: string;
 }
 
@@ -296,6 +298,8 @@ export default function AdminPage() {
         recordsProcessed: totalProcessed,
         recordsImported: totalImported,
         errors: data.errors || [],
+        warnings: data.warnings || [],
+        skippedLines: data.totalSkippedLines ?? 0,
         timestamp: data.timestamp || new Date().toISOString(),
       };
       setLastResult(normalized);
@@ -1161,6 +1165,11 @@ export default function AdminPage() {
                     <p className="text-sm">
                       Records imported: {lastResult.recordsImported}
                     </p>
+                    {lastResult.skippedLines !== undefined && lastResult.skippedLines > 0 && (
+                      <p className="text-sm text-amber-700 dark:text-amber-400" data-testid="text-skipped-lines">
+                        Skipped rows (missing required values): {lastResult.skippedLines}
+                      </p>
+                    )}
                     {lastResult.errors && lastResult.errors.length > 0 && (
                       <div className="mt-2">
                         <p className="text-sm font-medium">Errors:</p>
@@ -1170,6 +1179,21 @@ export default function AdminPage() {
                           ))}
                         </ul>
                       </div>
+                    )}
+                    {lastResult.warnings && lastResult.warnings.length > 0 && (
+                      <details className="mt-2">
+                        <summary className="text-sm font-medium cursor-pointer text-amber-700 dark:text-amber-400">
+                          Skipped row details ({lastResult.warnings.length})
+                        </summary>
+                        <ul className="text-xs list-disc list-inside mt-1 max-h-40 overflow-y-auto">
+                          {lastResult.warnings.slice(0, 100).map((w, i) => (
+                            <li key={i} className="font-mono">{w}</li>
+                          ))}
+                          {lastResult.warnings.length > 100 && (
+                            <li className="italic">… and {lastResult.warnings.length - 100} more</li>
+                          )}
+                        </ul>
+                      </details>
                     )}
                   </div>
                 </AlertDescription>

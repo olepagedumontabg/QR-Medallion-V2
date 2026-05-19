@@ -15,8 +15,15 @@ export interface ImportResult {
   recordsProcessed: number;
   recordsImported: number;
   errors: string[];
+  warnings?: string[];
+  skippedLines?: number;
   timestamp: Date;
   filesProcessed?: string[];
+}
+
+interface ParseResult {
+  mappings: InsertSerialMapping[];
+  lineErrors: string[];
 }
 
 export interface MultiFileImportResult {
@@ -238,13 +245,13 @@ function isHeaderLine(line: string): boolean {
  * Parse CSV content into serial mappings
  * Uses flexible column alias matching for ERP compatibility
  */
-function parseCsvContent(content: string): InsertSerialMapping[] {
+function parseCsvContent(content: string): ParseResult {
   const lines = content.split('\n').map(l => l.trim()).filter(l => l.length > 0);
   const mappings: InsertSerialMapping[] = [];
-  const errors: string[] = [];
+  const lineErrors: string[] = [];
   
   if (lines.length === 0) {
-    return mappings;
+    return { mappings, lineErrors };
   }
   
   // Check if first line is a header using our alias detection
@@ -258,6 +265,17 @@ function parseCsvContent(content: string): InsertSerialMapping[] {
   const headers = firstLine.split(',').map(h => h.trim());
   console.log(`Detected CSV headers: ${headers.join(', ')}`);
 
+  // Validate required header columns up-front so structural problems fail loudly
+  // instead of being silently absorbed into per-line warnings.
+  const missingColumns: string[] = [];
+  if (findColumnIndex(headers, 'brand') === -1) missingColumns.push('Brand');
+  if (findColumnIndex(headers, 'sku') === -1) missingColumns.push('SKU/Material');
+  if (findColumnIndex(headers, 'serial') === -1) missingColumns.push('Serial Number/QR Code ID');
+  if (findColumnIndex(headers, 'date') === -1) missingColumns.push('Date/Created On');
+  if (missingColumns.length > 0) {
+    throw new Error(`CSV is missing required column(s): ${missingColumns.join(', ')}. Detected headers: ${headers.join(', ')}`);
+  }
+
   for (let i = 1; i < lines.length; i++) {
     try {
       const mapping = parseCsvLine(lines[i], i + 1, headers);
@@ -265,12 +283,8 @@ function parseCsvContent(content: string): InsertSerialMapping[] {
         mappings.push(mapping);
       }
     } catch (error) {
-      errors.push(error instanceof Error ? error.message : String(error));
+      lineErrors.push(error instanceof Error ? error.message : String(error));
     }
-  }
-
-  if (errors.length > 0) {
-    throw new Error(`CSV parsing errors:\n${errors.join('\n')}`);
   }
   
   // Deduplicate exact matches before import
@@ -289,7 +303,11 @@ function parseCsvContent(content: string): InsertSerialMapping[] {
     console.log(`Removed ${mappings.length - dedupedMappings.length} duplicate entries from CSV`);
   }
 
-  return dedupedMappings;
+  if (lineErrors.length > 0) {
+    console.warn(`Skipped ${lineErrors.length} malformed line(s) during CSV parsing`);
+  }
+
+  return { mappings: dedupedMappings, lineErrors };
 }
 
 /**
@@ -339,15 +357,27 @@ export async function importFromFtp(
     console.log(`Downloaded file: ${remotePath} (${content.length} bytes)`);
 
     // Parse CSV content
-    const mappings = parseCsvContent(content);
+    const { mappings, lineErrors } = parseCsvContent(content);
     result.recordsProcessed = mappings.length;
+    if (lineErrors.length > 0) {
+      result.warnings = lineErrors;
+      result.skippedLines = lineErrors.length;
+    }
 
-    // Import into database
-    const insertedCount = await storage.createSerialMappingsBulk(mappings);
-    result.recordsImported = insertedCount;
-    result.success = true;
+    if (mappings.length === 0) {
+      result.success = false;
+      result.errors.push(
+        lineErrors.length > 0
+          ? `No valid rows parsed; ${lineErrors.length} line(s) failed validation. First error: ${lineErrors[0]}`
+          : 'No data rows found in file (file is empty or contains only a header).'
+      );
+    } else {
+      const insertedCount = await storage.createSerialMappingsBulk(mappings);
+      result.recordsImported = insertedCount;
+      result.success = true;
+    }
 
-    console.log(`Successfully imported ${result.recordsImported} serial mappings`);
+    console.log(`Imported ${result.recordsImported} serial mappings${lineErrors.length > 0 ? ` (skipped ${lineErrors.length} malformed line(s))` : ''}`);
 
   } catch (error) {
     result.success = false;
@@ -374,14 +404,27 @@ export async function importFromCsvString(csvContent: string): Promise<ImportRes
   };
 
   try {
-    const mappings = parseCsvContent(csvContent);
+    const { mappings, lineErrors } = parseCsvContent(csvContent);
     result.recordsProcessed = mappings.length;
+    if (lineErrors.length > 0) {
+      result.warnings = lineErrors;
+      result.skippedLines = lineErrors.length;
+    }
 
-    const insertedCount = await storage.createSerialMappingsBulk(mappings);
-    result.recordsImported = insertedCount;
-    result.success = true;
+    if (mappings.length === 0) {
+      result.success = false;
+      result.errors.push(
+        lineErrors.length > 0
+          ? `No valid rows parsed; ${lineErrors.length} line(s) failed validation. First error: ${lineErrors[0]}`
+          : 'No data rows found in CSV (content is empty or contains only a header).'
+      );
+    } else {
+      const insertedCount = await storage.createSerialMappingsBulk(mappings);
+      result.recordsImported = insertedCount;
+      result.success = true;
+    }
 
-    console.log(`Successfully imported ${result.recordsImported} serial mappings from CSV string`);
+    console.log(`Imported ${result.recordsImported} serial mappings from CSV string${lineErrors.length > 0 ? ` (skipped ${lineErrors.length} malformed line(s))` : ''}`);
   } catch (error) {
     result.success = false;
     const errorMessage = error instanceof Error ? error.message : String(error);
@@ -539,14 +582,29 @@ export async function importMultipleFilesFromFtp(
         console.log(`Downloaded file: ${remotePath} (${content.length} bytes)`);
         
         // Parse and import
-        const mappings = parseCsvContent(content);
+        const { mappings, lineErrors } = parseCsvContent(content);
         fileResult.recordsProcessed = mappings.length;
+        if (lineErrors.length > 0) {
+          fileResult.warnings = lineErrors;
+          fileResult.skippedLines = lineErrors.length;
+        }
         
-        const insertedCount = await storage.createSerialMappingsBulk(mappings);
-        fileResult.recordsImported = insertedCount;
-        fileResult.success = true;
-        
-        console.log(`Successfully imported ${fileResult.recordsImported} records from ${filename}`);
+        // If we parsed zero valid rows, treat the file as failed so a structurally
+        // broken or empty export does not silently appear as a success.
+        if (mappings.length === 0) {
+          fileResult.success = false;
+          fileResult.errors.push(
+            lineErrors.length > 0
+              ? `No valid rows parsed; ${lineErrors.length} line(s) failed validation. First error: ${lineErrors[0]}`
+              : 'No data rows found in file (file is empty or contains only a header).'
+          );
+        } else {
+          const insertedCount = await storage.createSerialMappingsBulk(mappings);
+          fileResult.recordsImported = insertedCount;
+          fileResult.success = true;
+        }
+
+        console.log(`Imported ${fileResult.recordsImported} records from ${filename}${lineErrors.length > 0 ? ` (skipped ${lineErrors.length} malformed line(s))` : ''}`);
         
       } catch (error) {
         fileResult.success = false;
@@ -608,6 +666,17 @@ async function finalizeFtpLog(
       .filter(fr => !fr.result.success)
       .map(fr => `${fr.filename}: ${fr.result.errors.join('; ')}`),
   ];
+
+  // Surface skipped/malformed line warnings even when the file succeeded
+  const warningSummaries = result.fileResults
+    .filter(fr => fr.result.skippedLines && fr.result.skippedLines > 0)
+    .map(fr => {
+      const sample = (fr.result.warnings || []).slice(0, 3).join('; ');
+      return `${fr.filename}: skipped ${fr.result.skippedLines} malformed line(s)${sample ? ` — ${sample}` : ''}`;
+    });
+  if (warningSummaries.length > 0) {
+    allErrors.push(...warningSummaries);
+  }
 
   const filenameSummary = files
     ? files.filenames.join(', ').slice(0, 255)

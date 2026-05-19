@@ -316,6 +316,7 @@ export class MemStorage implements IStorage {
     console.warn('MemStorage: createWebhookLog not implemented');
     return {
       id: 1,
+      source: _log.source ?? 'salsify',
       receivedAt: new Date(),
       status: _log.status,
       locale: _log.locale ?? null,
