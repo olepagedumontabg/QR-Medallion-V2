@@ -228,6 +228,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // FTP status endpoint - reports which FTP secrets are configured (no secret values returned)
+  app.get("/admin/api/ftp/status", requiresAdminRole, (_req, res) => {
+    const host = process.env.FTP_HOST || '';
+    const user = process.env.FTP_USER || '';
+    const hasPassword = !!process.env.FTP_PASSWORD;
+    const path = process.env.FTP_PATH || '';
+    const filenamesStr = process.env.FTP_FILENAMES || '';
+    const filenames = filenamesStr.split(',').map(f => f.trim()).filter(f => f.length > 0);
+    const port = parseInt(process.env.FTP_PORT || '21', 10);
+    const secure = process.env.FTP_SECURE === 'true';
+
+    const missing: string[] = [];
+    if (!host) missing.push('FTP_HOST');
+    if (!user) missing.push('FTP_USER');
+    if (!hasPassword) missing.push('FTP_PASSWORD');
+    if (!path) missing.push('FTP_PATH');
+    if (filenames.length === 0) missing.push('FTP_FILENAMES');
+
+    res.json({
+      configured: missing.length === 0,
+      missing,
+      host,
+      user,
+      hasPassword,
+      port,
+      secure,
+      path,
+      filenames,
+    });
+  });
+
   // FTP import endpoint - imports serial mappings from configured FTP server (protected)
   // Reads configuration from secrets: FTP_HOST, FTP_USER, FTP_PASSWORD, FTP_PATH, FTP_FILENAMES
   app.post("/admin/api/import-from-ftp", requiresAdminRole, async (req, res) => {

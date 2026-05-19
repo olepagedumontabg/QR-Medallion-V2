@@ -101,14 +101,19 @@ export default function AdminPage() {
   const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
-  const [ftpConfig, setFtpConfig] = useState({
-    host: '',
-    port: 21,
-    user: '',
-    password: '',
-    secure: false,
-    remotePath: '/serial_mappings.csv'
-  });
+  interface FtpStatus {
+    configured: boolean;
+    missing: string[];
+    host: string;
+    user: string;
+    hasPassword: boolean;
+    port: number;
+    secure: boolean;
+    path: string;
+    filenames: string[];
+  }
+  const [ftpStatus, setFtpStatus] = useState<FtpStatus | null>(null);
+  const [ftpStatusLoading, setFtpStatusLoading] = useState(false);
 
   const [csvContent, setCsvContent] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -259,41 +264,54 @@ export default function AdminPage() {
     }
   };
 
-  const handleFtpImport = async () => {
-    if (!ftpConfig.host || !ftpConfig.user || !ftpConfig.password) {
-      toast({
-        title: 'Missing Configuration',
-        description: 'Please fill in all FTP connection details',
-        variant: 'destructive',
-      });
-      return;
+  const fetchFtpStatus = async () => {
+    setFtpStatusLoading(true);
+    try {
+      const response = await fetch('/admin/api/ftp/status');
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data: FtpStatus = await response.json();
+      setFtpStatus(data);
+    } catch (error) {
+      console.error('Failed to fetch FTP status:', error);
+    } finally {
+      setFtpStatusLoading(false);
     }
+  };
 
+  const handleFtpImport = async () => {
     setFtpLoading(true);
     try {
-      const response = await fetch('/api/ftp/import', {
+      const response = await fetch('/admin/api/import-from-ftp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(ftpConfig),
       });
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
-        throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
-      }
+      const data = await response.json().catch(() => ({ success: false, message: 'Invalid server response' }));
 
-      const result: ImportResult = await response.json();
-      setLastResult(result);
+      const totalProcessed = data.totalRecordsProcessed ?? 0;
+      const totalImported = data.totalRecordsImported ?? 0;
 
-      if (result.success) {
+      const normalized: ImportResult = {
+        success: !!data.success,
+        recordsProcessed: totalProcessed,
+        recordsImported: totalImported,
+        errors: data.errors || [],
+        timestamp: data.timestamp || new Date().toISOString(),
+      };
+      setLastResult(normalized);
+
+      // Refresh webhook logs so the new entry shows up immediately if user switches to that tab
+      fetchWebhookLogs();
+
+      if (normalized.success) {
         toast({
           title: 'Import Successful',
-          description: `Imported ${result.recordsImported} serial numbers`,
+          description: data.message || `Imported ${totalImported} serial numbers`,
         });
       } else {
         toast({
           title: 'Import Failed',
-          description: result.errors?.join(', ') || 'Unknown error',
+          description: data.message || normalized.errors.join(', ') || 'Unknown error',
           variant: 'destructive',
         });
       }
@@ -573,7 +591,7 @@ export default function AdminPage() {
                   <Upload className="w-4 h-4 mr-2" />
                   CSV Paste
                 </TabsTrigger>
-                <TabsTrigger value="ftp" data-testid="tab-ftp">
+                <TabsTrigger value="ftp" data-testid="tab-ftp" onClick={fetchFtpStatus}>
                   <Download className="w-4 h-4 mr-2" />
                   FTP Import
                 </TabsTrigger>
@@ -860,97 +878,123 @@ export default function AdminPage() {
               </TabsContent>
 
               <TabsContent value="ftp" className="space-y-4">
-                <div className="grid gap-4">
-                  <div className="grid gap-2">
-                    <Label htmlFor="ftp-host">FTP Host</Label>
-                    <Input
-                      id="ftp-host"
-                      data-testid="input-ftp-host"
-                      placeholder="ftp.example.com"
-                      value={ftpConfig.host}
-                      onChange={(e) => setFtpConfig({ ...ftpConfig, host: e.target.value })}
-                    />
-                  </div>
+                <p className="text-sm text-muted-foreground">
+                  FTP credentials and file paths are configured via environment secrets. The nightly cron runs at 11:45 PM EST automatically — use the button below to run it on demand.
+                </p>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="grid gap-2">
-                      <Label htmlFor="ftp-port">Port</Label>
-                      <Input
-                        id="ftp-port"
-                        data-testid="input-ftp-port"
-                        type="number"
-                        value={ftpConfig.port}
-                        onChange={(e) => setFtpConfig({ ...ftpConfig, port: parseInt(e.target.value) || 21 })}
-                      />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label htmlFor="ftp-secure">Secure (FTPS)</Label>
-                      <select
-                        id="ftp-secure"
-                        data-testid="select-ftp-secure"
-                        className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
-                        value={ftpConfig.secure ? 'true' : 'false'}
-                        onChange={(e) => setFtpConfig({ ...ftpConfig, secure: e.target.value === 'true' })}
-                      >
-                        <option value="false">No</option>
-                        <option value="true">Yes</option>
-                      </select>
-                    </div>
+                {ftpStatusLoading && !ftpStatus ? (
+                  <div className="flex justify-center py-8">
+                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                   </div>
-
-                  <div className="grid gap-2">
-                    <Label htmlFor="ftp-user">Username</Label>
-                    <Input
-                      id="ftp-user"
-                      data-testid="input-ftp-user"
-                      placeholder="username"
-                      value={ftpConfig.user}
-                      onChange={(e) => setFtpConfig({ ...ftpConfig, user: e.target.value })}
-                    />
-                  </div>
-
-                  <div className="grid gap-2">
-                    <Label htmlFor="ftp-password">Password</Label>
-                    <Input
-                      id="ftp-password"
-                      data-testid="input-ftp-password"
-                      type="password"
-                      placeholder="••••••••"
-                      value={ftpConfig.password}
-                      onChange={(e) => setFtpConfig({ ...ftpConfig, password: e.target.value })}
-                    />
-                  </div>
-
-                  <div className="grid gap-2">
-                    <Label htmlFor="ftp-path">Remote File Path</Label>
-                    <Input
-                      id="ftp-path"
-                      data-testid="input-ftp-path"
-                      placeholder="/path/to/serial_mappings.csv"
-                      value={ftpConfig.remotePath}
-                      onChange={(e) => setFtpConfig({ ...ftpConfig, remotePath: e.target.value })}
-                    />
-                  </div>
-
-                  <Button
-                    data-testid="button-ftp-import"
-                    onClick={handleFtpImport}
-                    disabled={ftpLoading}
-                    className="w-full"
-                  >
-                    {ftpLoading ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Importing...
-                      </>
-                    ) : (
-                      <>
-                        <Download className="mr-2 h-4 w-4" />
-                        Import from FTP
-                      </>
+                ) : ftpStatus ? (
+                  <div className="space-y-4">
+                    {!ftpStatus.configured && (
+                      <Alert variant="destructive" data-testid="alert-ftp-missing">
+                        <AlertCircle className="h-4 w-4" />
+                        <AlertDescription>
+                          Missing required secret{ftpStatus.missing.length > 1 ? 's' : ''}: {ftpStatus.missing.join(', ')}.
+                          Set them in the Secrets pane, then reload.
+                        </AlertDescription>
+                      </Alert>
                     )}
-                  </Button>
-                </div>
+
+                    <div className="border border-border rounded-md p-4 space-y-3" data-testid="card-ftp-config">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-sm font-medium">Active configuration</p>
+                        <span
+                          className={`text-xs px-2 py-1 rounded font-medium ${
+                            ftpStatus.configured
+                              ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400'
+                              : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'
+                          }`}
+                          data-testid="badge-ftp-status"
+                        >
+                          {ftpStatus.configured ? 'Ready' : 'Incomplete'}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3 text-sm">
+                        <div>
+                          <p className="text-muted-foreground">Host</p>
+                          <p className="font-mono break-all" data-testid="text-ftp-host">
+                            {ftpStatus.host || '—'}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-muted-foreground">Port</p>
+                          <p className="font-mono">{ftpStatus.port}{ftpStatus.secure ? ' (FTPS)' : ''}</p>
+                        </div>
+                        <div>
+                          <p className="text-muted-foreground">User</p>
+                          <p className="font-mono break-all" data-testid="text-ftp-user">
+                            {ftpStatus.user || '—'}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-muted-foreground">Password</p>
+                          <p className="font-mono">{ftpStatus.hasPassword ? '••••••••' : 'not set'}</p>
+                        </div>
+                        <div className="col-span-2">
+                          <p className="text-muted-foreground">Remote path</p>
+                          <p className="font-mono break-all" data-testid="text-ftp-path">
+                            {ftpStatus.path || '—'}
+                          </p>
+                        </div>
+                        <div className="col-span-2">
+                          <p className="text-muted-foreground">
+                            File{ftpStatus.filenames.length === 1 ? '' : 's'} ({ftpStatus.filenames.length})
+                          </p>
+                          {ftpStatus.filenames.length > 0 ? (
+                            <ul className="font-mono text-xs space-y-1 mt-1" data-testid="list-ftp-files">
+                              {ftpStatus.filenames.map((f) => (
+                                <li key={f} className="break-all">• {f}</li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p className="font-mono">—</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <Button
+                      data-testid="button-ftp-import"
+                      onClick={handleFtpImport}
+                      disabled={ftpLoading || !ftpStatus.configured}
+                      className="w-full"
+                    >
+                      {ftpLoading ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Running FTP import...
+                        </>
+                      ) : (
+                        <>
+                          <Download className="mr-2 h-4 w-4" />
+                          Run FTP Import Now
+                        </>
+                      )}
+                    </Button>
+
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={fetchFtpStatus}
+                      disabled={ftpStatusLoading}
+                      data-testid="button-ftp-refresh"
+                      className="w-full"
+                    >
+                      {ftpStatusLoading ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : null}
+                      Refresh status
+                    </Button>
+                  </div>
+                ) : (
+                  <Alert>
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>Unable to load FTP configuration.</AlertDescription>
+                  </Alert>
+                )}
               </TabsContent>
 
               <TabsContent value="csv" className="space-y-4">
